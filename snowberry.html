@@ -166,7 +166,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 @keyframes thu{50%{transform:translateY(-12px)}}@keyframes thd{50%{transform:translateY(12px)}}
 @keyframes ttap{0%,100%{transform:translateY(0)}45%{transform:translateY(-14px) scale(.9)}60%{transform:translateY(-2px) scale(1.05)}}
 .tghost{background-size:78% auto;background-position:center;background-repeat:no-repeat;border-radius:10px;background-color:rgba(255,255,255,.5);box-shadow:0 6px 14px rgba(0,0,0,.35)}
-.cine{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;z-index:30;background:#000}
+.cine{position:fixed;top:-8px;left:-8px;right:-8px;bottom:-8px;overflow:hidden;z-index:30;background:#000}
 .cz{position:absolute;top:0;left:0;right:0;bottom:0}
 .cl{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;opacity:0}
 .ccab{position:absolute;top:0;left:0;right:0;bottom:0;transition:opacity .8s}
@@ -252,6 +252,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 .dbox .big{font-size:14px;padding:7px 11px;border-radius:11px}
 .dbox .skip{font-size:12px;margin-left:4px}
 }
+/* bouton Maison : au-dessus de toutes les fenêtres (sous l'écran du mot de passe) */
+.rbtn.home.homesp{visibility:hidden}
+.rbtn.home.homefix{position:fixed;top:16px;left:16px;margin:0;z-index:210}
+#homeAsk{position:fixed;top:20px;left:64px;z-index:210;background:rgba(40,30,20,.9);color:#fff;font-weight:800;font-size:14px;line-height:1.3;padding:7px 12px;border-radius:14px;max-width:230px;opacity:0;pointer-events:none;-webkit-transition:opacity .2s;transition:opacity .2s}
+#homeAsk.on{opacity:1}
 </style></head><body>
 <script src="snowberry/gate.js"></script>
 <div id="app">
@@ -1474,4 +1479,22 @@ window.__SND = SND; window.__BOOT = start;
   jobs.sort(function (a, b) { return (a.key === "fl0" ? -1 : 0) - (b.key === "fl0" ? -1 : 0); });
   for (i = 0; i < 6 && next < jobs.length; i++) load(jobs[next++], 0);
 })();</script>
+<script>/* bouton Maison : toujours au-dessus des fenêtres ; pendant le jeu, deux touches pour quitter (comme les autres jeux) */
+(function () {
+  var hb = document.getElementById("homeBtn"); if (!hb) return;
+  var sp = document.createElement("span"); sp.className = "rbtn home homesp"; hb.parentNode.insertBefore(sp, hb);   /* garde sa place dans la barre */
+  document.body.appendChild(hb); hb.className = "rbtn home homefix";
+  var ask = document.createElement("div"); ask.id = "homeAsk"; ask.textContent = "Leave the game? Touch the house again."; document.body.appendChild(ask);
+  function place() { var r = sp.getBoundingClientRect(); if (!r.width) return; hb.style.left = r.left + "px"; hb.style.top = r.top + "px"; ask.style.left = (r.right + 8) + "px"; ask.style.top = (r.top + 2) + "px"; }
+  place(); window.addEventListener("resize", function () { place(); setTimeout(place, 300); }); setInterval(place, 1000);
+  var arm = 0;
+  hb.addEventListener("click", function (e) {
+    var b = document.getElementById("boot"); if (b && b.style.display !== "none") return;   /* avant Play : rien à perdre, on sort tout de suite */
+    if (Date.now() - arm < 4000) return;   /* deuxième touche : on sort */
+    e.preventDefault(); arm = Date.now();
+    try { window.__SND.play("oops", .7); } catch (er) {}
+    place(); ask.className = "on"; clearTimeout(ask.t); ask.t = setTimeout(function () { ask.className = ""; }, 4000);
+  });
+})();
+</script>
 </body></html>
