@@ -206,6 +206,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 .acard .aimg{height:90px;background-size:contain;background-position:center;background-repeat:no-repeat;filter:grayscale(.85) opacity(.55)}
 .acard.has .aimg{filter:none}.acard b{display:block;margin:4px 0}.aok{color:#3b8a3b;font-weight:800;font-size:13px}
 .big.small{font-size:16px;padding:6px 12px}.big.off{background:#c9b99a;box-shadow:0 3px 0 #a8987a}
+.order.hurry{padding-bottom:20px;box-shadow:0 0 0 3px #f2b13a,0 2px 5px rgba(0,0,0,.15)}
+.order .hg{position:absolute;top:4px;left:6px;font-size:30px;line-height:1;-webkit-animation:hgtip 2s ease-in-out infinite;animation:hgtip 2s ease-in-out infinite}
+@-webkit-keyframes hgtip{0%,40%{-webkit-transform:rotate(0)}60%,100%{-webkit-transform:rotate(180deg)}}
+@keyframes hgtip{0%,40%{transform:rotate(0)}60%,100%{transform:rotate(180deg)}}
+.rush{position:absolute;left:10px;right:10px;bottom:5px;height:9px;border-radius:6px;background:rgba(0,0,0,.12);overflow:hidden}
+.rush i{display:block;height:100%;width:100%;background:#e8a33a;border-radius:6px;-webkit-transition:width .5s linear;transition:width .5s linear}
+.rush.low i{background:#d9482b}
+.tile.drift{background:#eef5fb;box-shadow:inset 0 0 0 2px #fff}
+.tile.drift .snowcap{left:-3%;right:-3%;bottom:-3%;height:94%}
 </style></head><body>
 <script src="snowberry/gate.js"></script>
 <div id="app">
@@ -427,12 +436,12 @@ var RID = [
   ["It's red, and you keep your tools in it.", ["tools", 4]]
 ];
 var DECO = [
-  { n: "a flower box", cost: 1, s: "Let's put the flower box under the window." },
-  { n: "a wooden bench", cost: 2, s: "Let's put the bench in front of the bakery." },
-  { n: "some lanterns", cost: 2, s: "Let's hang the lanterns above the door." },
-  { n: "a table and two chairs", cost: 3, s: "Let's put the table between the two trees." },
-  { n: "a little fir tree", cost: 3, s: "Let's put the little tree next to the door." },
-  { n: "a flower cart", cost: 4, s: "Let's leave the flower cart near the path." }
+  { n: "a flower box", cost: 3, s: "Let's put the flower box under the window." },
+  { n: "a wooden bench", cost: 4, s: "Let's put the bench in front of the bakery." },
+  { n: "some lanterns", cost: 5, s: "Let's hang the lanterns above the door." },
+  { n: "a table and two chairs", cost: 6, s: "Let's put the table between the two trees." },
+  { n: "a little fir tree", cost: 8, s: "Let's put the little tree next to the door." },
+  { n: "a flower cart", cost: 10, s: "Let's leave the flower cart near the path." }
 ];
 var DTRAP = ["on", "behind", "below", "among", "at", "far"];
 var WRONG = "Hmm, that's not what I asked for.";
@@ -465,7 +474,7 @@ var INTRO2 = [ROSA_GO, ["L", "Hi, I'm Leo, the carpenter. I can fix almost anyth
 var N = 7; /* grille 7 × 7 */
 var GENS = { "6,0": "bread", "6,2": "berry", "6,4": "dairy", "6,6": "tools" };
 var ROCKS = ["0,4", "0,5", "0,6", "1,5", "1,6", "2,6"];
-var EMAX = 60;
+var EMAX = 20;
 
 /* ---------- état ---------- */
 var S;
@@ -519,8 +528,8 @@ function repClear() { (repHint.els || []).forEach(function (e) { if (e.parentNod
 function regen() {
   var now = Date.now();
   if (S.energy >= EMAX) { S.eTime = now; return; }
-  var add = Math.floor((now - S.eTime) / 60000);
-  if (add > 0) { S.energy = Math.min(EMAX, S.energy + add); S.eTime += add * 60000; }
+  var add = Math.floor((now - S.eTime) / 300000);
+  if (add > 0) { S.energy = Math.min(EMAX, S.energy + add); S.eTime += add * 300000; }
 }
 function scene() { $("scene").style.backgroundImage = "url(" + IMG["st" + S.st] + ")"; }
 function gainXP(n) {
@@ -763,6 +772,7 @@ function draw() {
     if (o && o.rock) { cell.className += " rock"; cell.appendChild(pic("ic_rock", "rk")); }
     else if (o && o.gen) { var g = el("div", "gen"); g.appendChild(pic("g_" + o.gen)); cell.appendChild(g); cell.className += " hasgen"; }
     else if (o && o.gift) { var gf = el("div", "tile bonus"); gf.appendChild(pic("ic_gift")); cell.appendChild(gf); cell.className += " hasit"; }
+    else if (o && o.drift) { var dr = el("div", "tile drift"); dr.appendChild(pic("ic_snow", "snowcap")); cell.appendChild(dr); cell.className += " hasit"; }
     else if (o && o.chest) { var cs = el("div", "tile bonus"); cs.appendChild(pic("ic_chest")); cell.appendChild(cs); cell.className += " hasit"; }
     else if (o) { var t = tileEl(o); if (o.snow) { t.className += " snowy"; t.appendChild(pic("ic_snow", "snowcap")); } cell.appendChild(t); cell.className += " hasit"; }
     B.appendChild(cell);
@@ -820,7 +830,7 @@ function moveOrMerge(a, b) {
   if (a === b) return;
   var A = S.grid[a], Bo = S.grid[b];
   if (!Bo) { S.grid[b] = A; delete S.grid[a]; sfx("drop", .7); draw(); return; }
-  if (Bo.rock || Bo.gen || Bo.gift || Bo.chest) return;
+  if (Bo.rock || Bo.gen || Bo.gift || Bo.chest || Bo.drift) return;
   if (Bo.c === A.c && Bo.l === A.l && A.l < CH[A.c].it.length - 1) {
     var wasSnow = Bo.snow;
     delete S.grid[a]; S.grid[b] = { c: A.c, l: A.l + 1 };
@@ -841,6 +851,7 @@ function onDown(ev) {
   SND.init();
   var cell = ev.target.closest ? ev.target.closest(".cell") : null; if (!cell) return;
   var k = cell.dataset.k, o = S.grid[k]; if (!o) return;
+  if (o.drift) { clearDrift(k); return; }
   info(o);
   if (o.gen) { tapGen(k); return; }
   if (o.gift) { openGift(k); return; }
@@ -905,7 +916,45 @@ function newOrder() {
   S.ghist = S.ghist.concat(items(o)).slice(-4);
   return { w: w, t: o[0], need: o[1].map(function (x) { return { c: x[0], l: x[1], ok: 0 }; }), err: 0 };
 }
-function fillOrders() { while (S.orders.length < 3) { var o = newOrder(); if (!o) break; S.orders.push(o); } }
+/* ---------- entraves (retouches du 04/12/2026) ---------- */
+/* client pressé : un sablier ; servi à temps, une gemme en plus ; sinon il attend comme les autres, rien n'est perdu */
+function rushMaybe(o) {
+  if (!o || S.intro < 3 || (S.done || 0) < 2 || S.orders.some(function (q) { return q.rl > 0; }) || Math.random() >= .3) return;
+  o.rt = o.rl = (45 + 35 * o.need.length) * 1000;
+  setTimeout(function () { toast("Someone is in a hurry! \u23F3"); }, 700);
+}
+/* la neige revient : une rafale recouvre des cases vides ; la toucher la dégage pour 1 énergie */
+var SNOWT = 0, RUSHT = Date.now();
+function driftFall() {
+  var free = [], n = 0, k, r, c, i;
+  for (r = 0; r < N; r++) for (c = 0; c < N; c++) { k = r + "," + c; if (!S.grid[k]) free.push(k); else if (S.grid[k].drift) n++; }
+  var want = Math.min(S.lvl >= 4 ? 2 : 1, 4 - n, free.length - 5), got = [];
+  if (want <= 0) return;
+  for (i = 0; i < want; i++) { k = free.splice(Math.floor(Math.random() * free.length), 1)[0]; S.grid[k] = { drift: 1 }; got.push(k); }
+  draw(); sfx("snow", .7);
+  got.forEach(function (q) { var e = document.querySelector('[data-k="' + q + '"]'); if (e) { var rr = rectOf(e); burst(rr.x, rr.y, "snow", 18); pop(q); } });
+  toast("Brrr! The wind blew snow onto the board.");
+}
+function clearDrift(k) {
+  if (S.energy <= 0) { openEnergy(); return; }
+  S.energy--; if (S.energy === EMAX - 1) S.eTime = Date.now();
+  var e = document.querySelector('[data-k="' + k + '"]'), rr = e ? rectOf(e) : null;
+  delete S.grid[k]; draw(); sfx("snow", .8);
+  if (rr) burst(rr.x, rr.y, "snow", 16);
+}
+setInterval(function () {
+  var now = Date.now(), dt = Math.min(2000, now - RUSHT); RUSHT = now;
+  if (!S || S.intro < 3 || overlayOpen() || document.hidden) return;
+  S.orders.forEach(function (o, i) {
+    if (!(o.rl > 0) || o.done) return;
+    o.rl -= dt;
+    if (o.rl <= 0) { o.rl = 0; drawOrders(); save(); return; }
+    var bar = document.querySelector('.order[data-i="' + i + '"] .rush i');
+    if (bar) { bar.style.width = (100 * o.rl / o.rt) + "%"; bar.parentNode.className = "rush" + (o.rl < o.rt * .25 ? " low" : ""); }
+  });
+  if (!drag) { SNOWT += dt; if (SNOWT >= 150000) { SNOWT = 0; driftFall(); } }
+}, 500);
+function fillOrders() { while (S.orders.length < 3) { var o = newOrder(); if (!o) break; rushMaybe(o); S.orders.push(o); } }
 function drawOrders() {
   var O = $("orders"); O.innerHTML = "";
   S.orders.forEach(function (o, i) {
@@ -915,6 +964,7 @@ function drawOrders() {
     var ch = el("div", "chips");
     o.need.forEach(function (n) { var c = el("span", "chip" + (n.ok ? " ok" : ""), n.ok ? "✓" : "?"); if (o.err >= 3 && !n.ok) { c.textContent = ""; c.className += " hint"; c.style.backgroundImage = "url(" + IMG["i_" + n.c + n.l] + ")"; } ch.appendChild(c); });
     d.appendChild(ch);
+    if (o.rl > 0 && !o.done) { d.className += " hurry"; d.appendChild(el("div", "hg", "\u23F3")); var rb = el("div", "rush" + (o.rl < o.rt * .25 ? " low" : "")), ri = el("i"); ri.style.width = (100 * o.rl / o.rt) + "%"; rb.appendChild(ri); d.appendChild(rb); }
     var ear = el("button", "ear", "👂"); ear.onclick = function () { say(i, o.t, 5000); }; d.appendChild(ear);
     if (o.err >= 2) { var k = el("div", "keep", o.t); d.appendChild(k); }
     O.appendChild(d);
@@ -950,12 +1000,12 @@ function deliver(k, i) {
     var coins = o.need.reduce(function (s, n) { return s + (n.l + 1) * 4; }, 0);
     if (o.err === 1) coins = Math.ceil(coins * .75); else if (o.err >= 2) coins = Math.ceil(coins / 2);
     var gem = o.err === 0 && Math.random() < .2;
-    S.coins += coins; if (gem) S.gems++; gainXP(10);
+    var fast = o.rl > 0; S.coins += coins; if (gem) S.gems++; if (fast) { S.gems++; o.rl = 0; } gainXP(10);
     SND.stopVoice(); drawOrders();
     say(i, pick(WHO[o.w].thanks), 2900, function () { S.orders.splice(i, 1); fillOrders(); drawOrders(); var j = S.orders.length - 1; if (S.orders[j]) say(j, S.orders[j].t, 5000); hud(); save(); });
     var oce = document.querySelectorAll(".order")[i]; sfx("coins", .9, .15);
-    if (oce) { fly(IMG.ic_coin, oce, $("i_co").parentNode, Math.min(8, 3 + Math.floor(coins / 8))); if (gem) { sfx("gem", .9, .7); setTimeout(function () { fly(IMG.ic_gem, oce, $("i_ge").parentNode, 1); }, 500); } }
-    toast("+" + coins + " coins" + (gem ? "  +1 gem!" : ""));
+    if (oce) { fly(IMG.ic_coin, oce, $("i_co").parentNode, Math.min(8, 3 + Math.floor(coins / 8))); if (gem || fast) { sfx("gem", .9, .7); setTimeout(function () { fly(IMG.ic_gem, oce, $("i_ge").parentNode, 1); }, 500); } }
+    toast((fast ? "Just in time! " : "") + "+" + coins + " coins" + (gem || fast ? "  +" + ((gem ? 1 : 0) + (fast ? 1 : 0)) + " gem" + (gem && fast ? "s" : "") + "!" : ""));
     S.done++; if (S.done % 3 === 0) setTimeout(function () { drop({ chest: 1 }); toast("A riddle chest appeared on the board!"); sfx("bonus", .7); }, 1700);
     o.done = 1;
   } else drawOrders();
