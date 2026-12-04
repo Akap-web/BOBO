@@ -146,7 +146,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 .bt{text-align:center;padding:20px;width:100%;max-width:420px}
 .bt h1{margin:6px 0 2px;font-size:46px;color:#3b6f3b;letter-spacing:1px;text-shadow:0 3px 0 #fff}
 .bt p{margin:0 0 22px;color:#4a6a86;font-weight:800}
-.bflake{width:150px;height:150px;margin:0 auto;background-size:contain;background-position:center;background-repeat:no-repeat;animation:fl2 2s ease-in-out infinite}
+.bflake{width:150px;height:150px;margin:0 auto;background-size:contain;background-position:center;background-repeat:no-repeat;animation:fl2 2s ease-in-out infinite;-webkit-transition:opacity .2s;transition:opacity .2s}
 .bbar{height:16px;background:rgba(255,255,255,.8);border-radius:10px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.2)}
 .bbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7cc576,#3b9a54);border-radius:10px;transition:width .2s}
 #bootpct{margin:8px 0 18px;font-weight:800;color:#4a6a86}
@@ -1437,7 +1437,22 @@ window.__SND = SND; window.__BOOT = start;
     bar.style.width = "100%"; pct.textContent = "Ready!"; go.style.display = "inline-block";
     go.onclick = function () { try { window.__SND.init(); } catch (e) {} $("boot").style.display = "none"; window.__BOOT(); };
   }
-  function flake() { var u = window.__IMG && window.__IMG.fl0; if (u) $("boot").querySelector(".bflake").style.backgroundImage = "url(" + u + ")"; }
+  /* le petit renard : il dort (fl2), se réveille (fl0), se lève (fl1), en boucle pendant le chargement */
+  var FOX = ["fl2", "fl0", "fl1"], FOXT = [2000, 1500, 1500], foxI = -1, foxTm = 0;
+  function flake() { if (!foxTm) foxStep(); }
+  function foxStep() {
+    foxTm = 0;
+    var b = $("boot"), d = b.querySelector(".bflake"), I = window.__IMG || {}, k = -1, n;
+    if (b.style.display === "none") return;   /* le jeu a commencé */
+    for (n = 1; n <= 3; n++) if (I[FOX[(foxI + n) % 3]]) { k = (foxI + n) % 3; break; }   /* image suivante déjà arrivée */
+    if (k < 0) return;   /* aucune encore : flake() relancera à son arrivée */
+    if (k !== foxI) {
+      if (foxI < 0) d.style.backgroundImage = "url(" + I[FOX[k]] + ")";
+      else { d.style.opacity = 0; setTimeout(function () { d.style.backgroundImage = "url(" + I[FOX[k]] + ")"; d.style.opacity = 1; }, 200); }
+      foxI = k;
+    }
+    foxTm = setTimeout(foxStep, FOXT[k]);
+  }
   if (!M) { flake(); ready(); return; }
   var jobs = [], total = 0, done = {}, i;
   for (var k in M.img) jobs.push({ kind: "img", key: k, url: M.img[k][0], size: M.img[k][1] });
@@ -1469,14 +1484,14 @@ window.__SND = SND; window.__BOOT = start;
       else if (j.kind === "voice") window.__VOICE[j.key] = x.response;
       else if (j.kind === "loop") lparts[j.key][j.n] = x.response;
       else mparts[j.key] = x.response;
-      if (j.key === "fl0") flake();
+      if (j.kind === "img" && FOX.indexOf(j.key) >= 0) flake();
       step();
     };
     x.onerror = function () { if (tries < 4) setTimeout(function () { load(j, tries + 1); }, 800 * (tries + 1)); else { got[j.url] = j.size; step(); } };
     x.send();
   }
   function step() { left--; if (next < jobs.length) load(jobs[next++], 0); if (left === 0) finish(); }
-  jobs.sort(function (a, b) { return (a.key === "fl0" ? -1 : 0) - (b.key === "fl0" ? -1 : 0); });
+  ["fl1", "fl0", "fl2"].forEach(function (fk) { for (var q = 0; q < jobs.length; q++) if (jobs[q].kind === "img" && jobs[q].key === fk) { jobs.unshift(jobs.splice(q, 1)[0]); break; } });
   for (i = 0; i < 6 && next < jobs.length; i++) load(jobs[next++], 0);
 })();</script>
 <script>/* bouton Maison : toujours au-dessus des fenêtres ; pendant le jeu, deux touches pour quitter (comme les autres jeux) */
