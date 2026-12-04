@@ -475,7 +475,7 @@ var ENERGY_S = [
   ["The bread smells delicious!", "smell", 4], ["Could you open the window, please?", "opens", 0], ["Did you bring the milk?", "brought", 0]
 ];
 var RULES = ["Welcome to Snowberry, a little village in the mountains.", "Last winter, the snow was very heavy, and everyone left the village.", "Now it's spring. Help the villagers bring Snowberry back to life!", "Tap the glowing objects to get new things. Each tap uses one lightning bolt.", "Drag two things that match onto each other. They turn into something better!", "Listen to the villagers and bring them what they ask for.", "Use your coins to repair the village.", "When you run out of energy, say some sentences aloud to get more.", "Listen, build the sentence, then say it aloud!", "Ready? Let's go!"];
-var TUT = ["cine:before", "cine:storm", "cine:spring", "gen", "drag", "orders", "repair", "energy", null, null];
+var TUT = ["cine:before", "cine:storm", "cine:spring", "gen|bolt:8", "drag", "orders", "coins|repair:4", "energy", null, null];
 var INTRO = [["R", "Oh, hello! You must be Sophia. I'm Rosa, the baker."], ["R", "This is my bakery. Last winter, a terrible storm hit Snowberry."], ["R", "The snow broke the roof, and the wind blew the sign away."], ["R", "Everyone left, and the village fell asleep."], ["R", "But now the snow has melted. Will you help me open the bakery again?"]];
 var ROSA_GO = ["R", "Wonderful! I'm going down to the valley to get flour and milk. Leo will help you."];
 var ROSA_BACK = ["R", "I'm back! Oh, look! There's light in my bakery!"];
@@ -1024,17 +1024,30 @@ function deliver(k, i) {
 
 /* ---------- boîte de dialogue ---------- */
 function tutClear() {
-  var T = $("tut"); if (T) T.innerHTML = ""; clearInterval(tutClear.t); clearTimeout(tutClear.u);
+  var T = $("tut"); if (T) T.innerHTML = ""; clearInterval(tutClear.t); clearTimeout(tutClear.u); clearInterval(tutClear.s);
   var D = $("dlg"); D.className = D.className.replace(/ spot| top/g, "");
 }
-function tutShow(kind) {
+function tutShow(kind, vk) {
   tutClear(); var T = $("tut"), D = $("dlg"); if (!T || !kind) return;
+  if (kind.indexOf("|") > 0) {   /* deux repères : le second quand la voix arrive au mot voulu */
+    var pr = kind.split("|"), nx = pr[1].split(":"), at = +nx[1] || 0, t0 = Date.now(), T0 = VOT[vk];
+    tutShow(pr[0]);
+    tutClear.s = setInterval(function () {
+      var v = window.__vpos ? window.__vpos() : null, go = false, dt = Date.now() - t0;
+      if (v && v.n === vk) go = T0 && T0[at] != null ? v.t * 1000 >= T0[at] - 80 : v.t >= v.d * .5;
+      else go = dt > 4000 + at * 450;
+      if (go && dt >= 2000) { clearInterval(tutClear.s); tutShow(nx[0]); }
+    }, 100);
+    return;
+  }
   var tgt = null, cells = [].slice.call(document.querySelectorAll("#board .cell"));
   function cellOf(test) { for (var i = 0; i < cells.length; i++) { var o = S.grid[cells[i].dataset.k]; if (test(o, cells[i].dataset.k)) return cells[i]; } return null; }
   if (kind === "scene") tgt = $("scenebox"); else if (kind === "orders") tgt = $("orders"); else if (kind === "repair") tgt = $("repair");
   else if (kind === "energy") tgt = $("ebtn").parentNode;
+  else if (kind === "bolt") tgt = $("i_en"); else if (kind === "coins") tgt = $("i_co");
   else if (kind === "gen") tgt = cellOf(function (o) { return o && o.gen; });
   var demoA = null, demoB = null;
+  if (kind === "bolt") demoA = $("en"); else if (kind === "coins") demoA = $("co");
   if (kind === "drag") {
     demoB = cellOf(function (o) { return o && o.c != null && !o.snow && o.l < CH[o.c].it.length - 1; });
     if (demoB) { var p = demoB.dataset.k.split(",").map(Number);
@@ -1112,7 +1125,7 @@ function dlg(lines, done) {
     if (lines.skip) { var sk = el("button", "skip", "Skip ▸▸"); sk.onclick = function () { SND.init(); sfx("click", .7); i = lines.length; show(); }; box.appendChild(sk); }
     D.appendChild(box);
     if (wait) { box.style.visibility = "hidden"; setTimeout(function () { box.style.visibility = ""; }, wait); }
-    if (l[2] && !isCine) setTimeout(function () { tutShow(l[2]); }, 60 + wait); else tutClear();
+    if (l[2] && !isCine) setTimeout(function () { tutShow(l[2], VO[vkey(l[0], l[1])]); }, 60 + wait); else tutClear();
   }
   show();
 }
