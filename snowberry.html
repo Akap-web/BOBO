@@ -1,0 +1,1352 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Snowberry</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"Nunito","Trebuchet MS",system-ui,sans-serif;color:#2b2118}
+#app{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;background:linear-gradient(#f6ecd8,#ead9b8)}
+#left{flex:1.5;display:flex;flex-direction:column;padding:8px;min-width:0;min-height:0}
+#scenebox{position:relative;width:100%;padding-top:56.25%;border-radius:16px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.3);flex:none}
+#scene{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center}
+#side{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:8px;min-width:0;min-height:0}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;flex-wrap:wrap;z-index:3}
+#stage{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:4}
+.actor{position:absolute;background-size:contain;background-position:center bottom;background-repeat:no-repeat;transform-origin:50% 100%;opacity:0;transform:translateY(18%) scale(.92);transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.actor.in{opacity:1;transform:none;animation:breathe 3.6s ease-in-out infinite}
+.actor.in.talk{animation:talk 1.7s ease-in-out infinite}
+.actor.out{opacity:0;transform:translateY(12%) scale(.95);transition:transform .4s ease-in,opacity .4s}
+@keyframes breathe{50%{transform:scaleY(1.006)}}
+@keyframes talk{0%,100%{transform:skewX(0) scaleY(1)}25%{transform:skewX(-.35deg) scaleY(1.005)}50%{transform:skewX(0) scaleY(1.008)}75%{transform:skewX(.3deg) scaleY(1.004)}}
+.abub{position:absolute;background:#fff;border:3px solid #2b2118;border-radius:22px;padding:.45em .75em .55em;box-shadow:0 5px 0 rgba(0,0,0,.18);opacity:0;transform:scale(.4);transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .2s;line-height:1.2}
+.abub.r{transform-origin:0 100%}.abub.l{transform-origin:100% 100%}
+.abub.in{opacity:1;transform:scale(1)}.abub.out{opacity:0;transform:scale(.6);transition:transform .3s ease-in,opacity .3s}
+.abub b{display:block;font-size:.72em;color:#9a5a1a;margin-bottom:.1em}
+.abub p{margin:0;font-weight:800;color:#2b2118}
+.abub:before,.abub:after{content:"";position:absolute;bottom:-16px;width:0;height:0;border-style:solid}
+.abub.r:before{left:14px;border-width:16px 18px 0 0;border-color:#2b2118 transparent transparent}
+.abub.r:after{left:17px;bottom:-10px;border-width:11px 13px 0 0;border-color:#fff transparent transparent}
+.abub.l:before{right:14px;border-width:16px 0 0 18px;border-color:#2b2118 transparent transparent}
+.abub.l:after{right:17px;bottom:-10px;border-width:11px 0 0 13px;border-color:#fff transparent transparent}
+#dlg.cin{background:transparent}
+#dlg.act{background:rgba(20,30,20,.12)}
+.dbox.mini{width:auto;max-width:none;padding:10px 14px}.dbox.mini .dear{margin-right:12px}
+.order.speaking{box-shadow:0 0 0 3px #ffd34d,0 2px 5px rgba(0,0,0,.15)}
+.pill{background:rgba(255,250,240,.92);border-radius:20px;padding:5px 10px;margin:0 5px 5px 0;font-weight:800;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.pill button{border:0;background:#f2a33a;color:#fff;font-weight:800;border-radius:12px;padding:3px 8px;margin-left:6px;font-size:14px}
+#lvp{position:relative;overflow:hidden}#xpb{position:absolute;left:0;bottom:0;height:4px;background:#5fb35f}
+.rbtn{border:0;background:rgba(255,250,240,.92);border-radius:50%;width:40px;height:40px;padding:0;font-size:20px;margin:0 0 5px 6px;box-shadow:0 2px 6px rgba(0,0,0,.25);background-size:80% auto;background-position:center;background-repeat:no-repeat;flex:none}
+#gbtn{margin-left:auto}
+.sbox{max-width:520px;text-align:center}.sbox h3{margin:0 0 12px}
+.srow{display:flex;align-items:center;background:#fff;border-radius:14px;padding:8px 12px;margin:0 0 10px;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+.srow.soff{opacity:.6}
+.smute{border:0;background:#eef3fb;border-radius:50%;width:40px;height:40px;font-size:20px;padding:0;flex:none}
+.slab{font-weight:800;margin:0 10px;width:120px;text-align:left;flex:none}
+.srng{flex:1;min-width:60px;height:30px}
+.sval{width:46px;text-align:right;font-weight:800;color:#7a5a2a;flex:none}
+.sbtns{display:flex;flex-direction:column;align-items:center;margin:6px 0 12px}.sbtns .big{margin:5px 0}
+.big.sred{background:#d9534f;box-shadow:0 3px 0 #a83a37}
+.sconf{background:#fff1ee;border-radius:14px;padding:10px;margin:6px 0 12px}.sconf p{font-weight:700;margin:0 0 8px}.sconf .big{margin:4px}.rbtn.offb{opacity:.6}#pbtn img{width:30px;height:30px;vertical-align:middle}
+.ic{width:22px;height:22px;vertical-align:-5px}
+#sidein{display:flex;flex-direction:column;align-items:center}
+#info{background:rgba(255,250,240,.92);border-radius:12px;padding:5px 12px;font-weight:800;font-size:15px;margin-bottom:6px;min-height:28px;text-align:center;color:#5a3d1a;box-shadow:0 1px 4px rgba(0,0,0,.15);max-width:100%}
+#repair{border:0;margin-top:8px;flex:none;border-radius:18px;background:rgba(255,250,240,.9);padding:8px 18px;font-size:17px;box-shadow:0 3px 10px rgba(0,0,0,.3);text-align:center;opacity:.85}
+#repair b{display:block}#repair span{font-size:14px}
+#repair.ready{background:#ffcf4a;opacity:1;animation:pulse 1.4s infinite}#repair.done{background:#9fd39f}
+@keyframes pulse{50%{transform:scale(1.03)}}
+#orders{display:flex;flex:none;margin-top:8px;align-items:flex-start}
+.order{position:relative;flex:1;min-height:150px;background:#fffaf0;border-radius:14px;margin-right:6px;padding:6px;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.15);min-width:0}
+.order:last-child{margin-right:0}
+.order .pt{width:118px;height:118px;border-width:4px;margin-top:2px}
+.pt{width:64px;height:64px;border-radius:50%;color:#fff;font-weight:900;font-size:28px;line-height:64px;text-align:center;margin:0 auto;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);flex:none;background-size:cover;background-position:center top}
+.nm{font-weight:800;font-size:13px;margin-top:2px}
+.chip{display:inline-block;min-width:24px;height:24px;line-height:24px;border-radius:8px;background:#e5d6b8;margin:3px 2px 0;font-weight:900}
+.chip.ok{background:#8fd18f;color:#fff}
+.ear{position:absolute;top:6px;right:6px;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#5aa0f2,#1f63c4 70%);border-radius:50%;width:52px;height:52px;font-size:27px;line-height:46px;padding:0;box-shadow:0 0 0 2px #1f63c4,0 3px 8px rgba(0,0,0,.35);cursor:pointer;animation:earglow 2.6s ease-in-out infinite}
+.ear:active,.dear:active{transform:scale(.9)}
+@keyframes earglow{0%,100%{box-shadow:0 0 0 2px #1f63c4,0 3px 8px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 2px #1f63c4,0 0 0 8px rgba(90,160,242,.35),0 3px 8px rgba(0,0,0,.35)}}
+.keep{font-size:11px;line-height:1.2;margin-top:3px;color:#7a5a2a}
+.bub{position:relative;margin-top:8px;background:#fff;border-radius:12px;padding:8px;font-size:15px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.25);z-index:20;width:auto}
+.bub:before{content:"";position:absolute;top:-10px;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom-color:#fff;border-top:0}
+#board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);grid-gap:4px;background:#c9a978;border-radius:14px;padding:6px;touch-action:none;min-height:0}
+.cell{background:rgba(255,248,230,.55);border-radius:9px;position:relative;min-width:0;min-height:0}
+.cell.rock{background:rgba(110,100,90,.35)}.rk{position:absolute;top:4%;left:4%;right:4%;bottom:4%;background-size:contain;background-position:center;background-repeat:no-repeat}
+.timg{position:absolute;top:7%;left:7%;right:7%;bottom:7%;background-size:contain;background-position:center;background-repeat:no-repeat}
+.snowcap{position:absolute;left:-4%;right:-4%;bottom:-6%;height:62%;background-size:100% 100%;background-repeat:no-repeat;opacity:.95}
+.bonus{background:radial-gradient(#fff6c8,#ffd36b);animation:glow 1.8s infinite}
+.chip.hint{width:30px;height:30px;background-size:contain;background-position:center;background-repeat:no-repeat;background-color:#fff3d6;vertical-align:middle}
+.tile,.gen{position:absolute;top:3px;left:3px;right:3px;bottom:3px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.tile{background-image:radial-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}
+.gen{background:radial-gradient(#fffbe8,#ffe39a);border:2px solid #fff;box-shadow:0 0 12px 3px rgba(255,220,120,.95);animation:glow 1.8s infinite}
+.gen .timg{top:2%;left:2%;right:2%;bottom:2%}
+@keyframes glow{50%{box-shadow:0 0 18px 6px rgba(255,230,150,1)}}
+.snowy{background-color:#dfeaf3 !important}.snowy .timg{opacity:.55}
+.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:scale(1.12);opacity:.95}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:rgba(40,30,20,.85);color:#fff;padding:8px 16px;border-radius:16px;font-weight:800;opacity:0;transition:opacity .3s;z-index:60;pointer-events:none}
+#toast.on{opacity:1}
+#dlg,#bld,#pb{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(20,30,20,.35);display:none;align-items:flex-end;justify-content:center;z-index:40;padding:14px}
+#bld,#pb{align-items:center;background:rgba(20,30,20,.55)}
+#dlg.on,#bld.on,#pb.on{display:flex}
+.dbox{background:#fffaf0;border-radius:18px;padding:14px 16px;display:flex;align-items:center;max-width:760px;width:100%;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.dtx{flex:1;margin:0 12px}.dtx b{color:#7a4a1a}.dtx p{margin:4px 0 0;font-size:19px;font-weight:700}
+.big{border:0;background:#f2a33a;color:#fff;font-weight:900;font-size:18px;border-radius:14px;padding:10px 16px;box-shadow:0 3px 0 #c57d20}
+.skip{border:0;background:none;color:#7a6a50;font-weight:800;margin-left:8px}
+.bbox,.pbox{background:#fffaf0;border-radius:18px;padding:16px;max-width:720px;width:100%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35);max-height:100%;overflow:auto}
+.q{display:flex;align-items:center;text-align:left}.q p{margin:0 0 0 10px;font-size:17px;font-weight:700}
+.model{font-size:24px;font-weight:900;margin:14px 0 6px;color:#3b6f3b;transition:opacity .5s}.model.gone{opacity:0}
+.ins{font-size:15px;color:#6a5a40;font-weight:700;min-height:20px}
+.ans{min-height:58px;border-bottom:3px dashed #d9c39a;margin:10px 0;padding:4px}
+.ans.good .wt{background:#8fd18f;color:#fff}.ans.bad{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pool{min-height:58px;margin-bottom:10px}
+.wt{border:0;background:#ffe2a8;font-size:20px;font-weight:800;border-radius:10px;padding:8px 12px;margin:4px;box-shadow:0 3px 0 #d9b46a}
+.wt.in{background:#d6ecff;box-shadow:0 3px 0 #8fb6dd}
+.pbox{text-align:left}.pbox h3{margin:0 0 6px}.pbox h4{margin:12px 0 2px;color:#7a4a1a}.pbox p{margin:0;font-size:16px;line-height:1.5}
+#flake{position:absolute;left:50%;top:40%;width:22%;padding-top:16%;opacity:0;pointer-events:none;transform:translate(-50%,-50%);background-size:contain;background-position:center;background-repeat:no-repeat}
+#flake.on{animation:fl 2.2s}
+@keyframes fl{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}30%{opacity:1;transform:translate(-50%,-60%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
+#testb{position:fixed;left:8px;bottom:8px;z-index:70;font-size:12px}
+#proto{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;padding:3px 8px;border-radius:8px}
+@media (max-aspect-ratio:1/1){#app{flex-direction:column}#left{flex:none;padding-bottom:0}.order{min-height:96px}.bub{font-size:13px;padding:5px}.pt{width:44px;height:44px;line-height:44px;font-size:20px}.order .pt{width:80px;height:80px;border-width:3px}.ear{width:42px;height:42px;font-size:22px;line-height:36px}.tname{font-size:9px}#side{flex:1}.pill{font-size:13px;padding:3px 8px}}
+#reveal{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:80;display:none}
+#reveal.on{display:block}
+.rv{position:absolute;top:0;left:0;right:0;bottom:0;background-size:contain;background-position:center;background-repeat:no-repeat}
+.rv2{opacity:0;transition:opacity 1.4s}.rv2.show{opacity:1}
+.rflake{position:absolute;left:50%;top:34%;width:200px;height:200px;transform:translate(-50%,-50%);opacity:0;background-size:contain;background-position:center;background-repeat:no-repeat}
+.rflake.on{animation:fl 2.4s forwards}
+.rtitle{position:absolute;left:50%;top:8%;transform:translateX(-50%);background:rgba(255,250,240,.95);padding:10px 22px;border-radius:18px;font-size:26px;font-weight:900;opacity:0;transition:opacity .6s}
+.rtitle.on{opacity:1}
+.rgo{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);opacity:0;transition:opacity .5s;pointer-events:none}
+.rgo.on{opacity:1;pointer-events:auto}
+#fx{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:95;overflow:hidden}
+#fx>div,#fx>img{position:absolute}.npop .ntail,.npop .nrib{position:absolute}
+.pt-spark,.pt-snow,.pt-dust{border-radius:50%;margin:-5px 0 0 -5px}
+.pt-dust{filter:blur(2px);opacity:.85}
+.pt-confetti{border-radius:2px}
+.fxring{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid rgba(255,230,140,.95);box-shadow:0 0 12px rgba(255,220,120,.9);opacity:1;transition:transform .55s ease-out,opacity .55s ease-out}
+.fxring.go{transform:scale(4.2);opacity:0}
+.flyer{width:32px;height:32px;transition:transform .6s cubic-bezier(.5,-0.3,.7,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.bump{animation:bump .35s}@keyframes bump{40%{transform:scale(1.25)}}
+.fxban{left:50%;top:38%;transform:translate(-50%,-50%) scale(.3);opacity:0;font-size:54px;font-weight:900;color:#fff;-webkit-text-stroke:2px #c56b10;text-shadow:0 4px 0 #c56b10,0 8px 18px rgba(0,0,0,.35);transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s;white-space:nowrap}
+.fxban.on{transform:translate(-50%,-50%) scale(1);opacity:1}.fxban.out{opacity:0;transform:translate(-50%,-90%) scale(1)}
+.shake{animation:shake .45s}
+.gen.tapped{animation:tap .25s,glow 1.8s infinite}@keyframes tap{40%{transform:scale(.86)}75%{transform:scale(1.06)}}
+.dear{border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#5aa0f2,#1f63c4 70%);border-radius:50%;width:58px;height:58px;font-size:30px;line-height:52px;padding:0;margin-right:12px;flex:none;box-shadow:0 0 0 2px #1f63c4,0 3px 8px rgba(0,0,0,.35);cursor:pointer}
+.model .rear{width:50px;height:50px;font-size:25px;line-height:44px;margin:0 0 0 12px;vertical-align:middle}
+.npop{background:#fffaf0;border-radius:18px;padding:10px 14px 10px;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 0 3px #ffd34d;transform:scale(0) rotate(-8deg);opacity:0;transition:transform .5s cubic-bezier(.2,1.7,.4,1),opacity .2s;min-width:120px;max-width:190px}
+.npop.on{transform:scale(1) rotate(0);opacity:1}
+.npop.on.off{transform:translateY(-26px) scale(.9);opacity:0;transition:transform .55s ease-in,opacity .55s ease-in}
+.nrib{position:absolute;top:-13px;left:50%;margin-left:-34px;width:68px;background:linear-gradient(#ff7a59,#e0453a);color:#fff;font-weight:900;font-size:14px;letter-spacing:1px;border-radius:12px;padding:3px 0;box-shadow:0 2px 0 #a82f27;animation:wob 1.2s .5s 2}
+@keyframes wob{25%{transform:rotate(-7deg) scale(1.08)}75%{transform:rotate(7deg) scale(1.08)}}
+.nimg{position:relative;width:76px;height:76px;margin:6px auto 2px;background-size:contain;background-position:center;background-repeat:no-repeat;animation:fl2 1.6s ease-in-out infinite}
+@keyframes fl2{50%{transform:translateY(-4px) scale(1.04)}}
+.ntx{font-weight:900;font-size:16px;color:#5a3d1a;line-height:1.15}
+.ntail{position:absolute;bottom:-9px;margin-left:-9px;width:0;height:0;border:9px solid transparent;border-bottom:0;border-top-color:#fffaf0}
+.ntail.up{bottom:auto;top:-9px;border-top:0;border-bottom:9px solid #fffaf0}
+#boot{position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#ffffff 0,#dcebf7 45%,#9ec3e0 100%)}
+.bt{text-align:center;padding:20px;width:100%;max-width:420px}
+.bt h1{margin:6px 0 2px;font-size:46px;color:#3b6f3b;letter-spacing:1px;text-shadow:0 3px 0 #fff}
+.bt p{margin:0 0 22px;color:#4a6a86;font-weight:800}
+.bflake{width:150px;height:150px;margin:0 auto;background-size:contain;background-position:center;background-repeat:no-repeat;animation:fl2 2s ease-in-out infinite}
+.bbar{height:16px;background:rgba(255,255,255,.8);border-radius:10px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.2)}
+.bbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7cc576,#3b9a54);border-radius:10px;transition:width .2s}
+#bootpct{margin:8px 0 18px;font-weight:800;color:#4a6a86}
+#bootgo{display:none;font-size:26px;padding:14px 36px;animation:pulse 1.4s infinite}
+#tut{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:39}
+#tut>div{position:absolute}
+#dlg.spot{background:transparent}#dlg.top{align-items:flex-start}
+.tring{border-radius:16px;border:4px solid #ffd34d;box-shadow:0 0 0 9999px rgba(10,20,30,.5),0 0 18px 4px rgba(255,211,77,.9);animation:tpulse 1.3s infinite}
+.tring.flash{border-color:#fff;box-shadow:0 0 0 9999px rgba(10,20,30,.5),0 0 34px 12px rgba(255,240,170,1)}
+@keyframes tpulse{50%{border-color:#fff3b0}}
+.thand{font-size:46px;line-height:1;animation:thu .9s ease-in-out infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.thand.down{animation-name:thd}
+.tring.soft{box-shadow:0 0 18px 6px rgba(255,211,77,.95)}
+.thand.rhint{animation-name:thl}
+@keyframes thl{0%,100%{transform:translateX(0)}50%{transform:translateX(12px)}}
+.rtip{background:#fff;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;color:#5a3b10;box-shadow:0 3px 10px rgba(0,0,0,.3);max-width:280px;text-align:center}.thand.tap{animation-name:ttap}.thand.drag{animation:none;font-size:40px}
+@keyframes thu{50%{transform:translateY(-12px)}}@keyframes thd{50%{transform:translateY(12px)}}
+@keyframes ttap{0%,100%{transform:translateY(0)}45%{transform:translateY(-14px) scale(.9)}60%{transform:translateY(-2px) scale(1.05)}}
+.tghost{background-size:78% auto;background-position:center;background-repeat:no-repeat;border-radius:10px;background-color:rgba(255,255,255,.5);box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.cine{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;z-index:30;background:#000}
+.cz{position:absolute;top:0;left:0;right:0;bottom:0}
+.cl{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center;opacity:0}
+.ccab{position:absolute;top:0;left:0;right:0;bottom:0;transition:opacity .8s}
+.cabin{position:absolute;pointer-events:none}
+.csnow{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0;transition:opacity 1s;pointer-events:none}
+.csnow.on{opacity:1}.csnow.heavy{opacity:1}
+.csnow i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(255,255,255,.9);animation:flk linear infinite}
+.csnow i.st{animation-name:flk2}
+.csnow:not(.heavy) i:not(.st){display:none}
+.csnow.heavy i:not(.st){border-radius:3px;opacity:.85;transform-origin:center;animation-name:blz}
+@keyframes flk{from{transform:translate(0,0)}to{transform:translate(-120px,140vh)}}
+@keyframes flk2{from{transform:translate(0,0)}to{transform:translate(-90px,140vh)}}
+@keyframes blz{from{transform:translate(0,0) rotate(-28deg)}to{transform:translate(-75vw,130vh) rotate(-28deg)}}
+.csnowc{position:absolute;top:0;left:0;width:100%;height:100%}
+.cgusts{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0}
+.cmist{position:absolute;top:0;left:0;right:0;bottom:0;opacity:0}
+.cmist i{position:absolute;width:90%;height:70%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(240,245,250,.75),rgba(240,245,250,0) 68%);animation:mist 26s linear infinite}
+.cmist i:nth-child(1){top:5%;left:-20%}.cmist i:nth-child(2){top:35%;left:30%;animation-duration:34s;animation-delay:-12s}.cmist i:nth-child(3){top:55%;left:-40%;animation-duration:40s;animation-delay:-25s}
+@keyframes mist{0%{transform:translateX(0)}50%{transform:translateX(18%)}100%{transform:translateX(0)}}
+.csnow .gust{position:absolute;left:-60%;width:80%;height:45%;background:radial-gradient(ellipse at center,rgba(255,255,255,.55),rgba(255,255,255,0) 70%);opacity:0;animation:gust 5s ease-in-out infinite}
+.csnow .gust{opacity:1}
+@keyframes gust{0%{transform:translateX(160%) scaleY(.6)}100%{transform:translateX(-40%) scaleY(1)}}
+.cine.shake .cz{animation:wshk .5s ease-in-out infinite alternate}
+@keyframes wshk{from{margin-left:-2px;margin-top:1px}to{margin-left:2px;margin-top:-1px}}
+.big.wait{opacity:.35;box-shadow:none}.big.ready{animation:pop .4s}
+.flyt{transition:transform .28s cubic-bezier(.3,.8,.4,1);transform:scale(.6)}
+.art{display:flex;align-items:center;justify-content:center;text-align:left}.art p{margin:0 0 0 12px;font-weight:800;font-size:16px;color:#5a3d1a;max-width:380px}
+.artimg{width:110px;height:110px;background-size:contain;background-position:center;background-repeat:no-repeat;margin:0 auto;flex:none}
+.gbox .gpic{width:90px;height:90px;background-size:contain;background-repeat:no-repeat;background-position:center;flex:none}
+.ropts{display:flex;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.ropt{border:3px solid #ead9b8;background:#fff;border-radius:16px;width:150px;margin:6px;padding:8px;position:relative;font-weight:800;font-size:14px;color:#5a3d1a}
+.ropt .timg{position:relative;top:0;left:0;right:0;bottom:0;height:90px;margin-bottom:4px}
+.ropt.good{border-color:#5fb35f;background:#e6f6e6}.ropt.bad{opacity:.35}
+.abox{text-align:center}.asub{margin:0 0 8px !important;color:#6a5a40}
+.agrid{display:flex;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.acard{width:31%;min-width:150px;margin:1%;background:#fff;border-radius:14px;padding:8px;box-shadow:0 2px 5px rgba(0,0,0,.12)}
+.acard .aimg{height:90px;background-size:contain;background-position:center;background-repeat:no-repeat;filter:grayscale(.85) opacity(.55)}
+.acard.has .aimg{filter:none}.acard b{display:block;margin:4px 0}.aok{color:#3b8a3b;font-weight:800;font-size:13px}
+.big.small{font-size:16px;padding:6px 12px}.big.off{background:#c9b99a;box-shadow:0 3px 0 #a8987a}
+</style></head><body>
+<script src="snowberry/gate.js"></script>
+<div id="app">
+ <div id="left">
+  <div id="scenebox"><div id="scene"><div id="stage"></div><div id="hud">
+   <div class="pill"><img class="ic" id="i_en" alt=""> <span id="en">0</span><button id="ebtn">Speak +10</button></div>
+   <div class="pill"><img class="ic" id="i_co" alt=""> <span id="co">0</span></div><div class="pill"><img class="ic" id="i_ge" alt=""> <span id="ge">0</span></div>
+   <div class="pill" id="lvp">Level <span id="lv">1</span><div id="xpb"></div></div>
+   <button id="gbtn" class="rbtn">⚙️</button><button id="abtn" class="rbtn"></button><button id="pbtn" class="rbtn"><img id="i_pb" alt=""></button></div>
+   <div id="flake"></div></div></div>
+  <div id="orders"></div>
+  <button id="repair"></button>
+ </div>
+ <div id="side"><div id="sidein"><div id="info">Tap something on the board to see its name.</div><div id="board"></div></div></div>
+</div>
+<div id="reveal"></div>
+<div id="boot"><div class="bt"><div class="bflake"></div><h1>Snowberry</h1><p>A little village in the mountains</p><div class="bbar"><i id="bootbar"></i></div><div id="bootpct">Loading… 0%</div><button id="bootgo" class="big">▶ Play</button></div></div>
+<div id="tut"></div><div id="fx"></div><div id="dlg"></div><div id="bld"></div><div id="pb"></div><div id="toast"></div>
+<script>window.__WEB=1;window.__IMG={};window.__MANIFEST={"img": {"st0": ["snowberry/img/st0.jpg", 226741], "st1": ["snowberry/img/st1.jpg", 226044], "st2": ["snowberry/img/st2.jpg", 224805], "st3": ["snowberry/img/st3.jpg", 226193], "st4": ["snowberry/img/st4.jpg", 226115], "st5": ["snowberry/img/st5.jpg", 234331], "st6": ["snowberry/img/st6.jpg", 233436], "st7": ["snowberry/img/st7.jpg", 237119], "map": ["snowberry/img/map.jpg", 182539], "hR": ["snowberry/img/hR.png", 41779], "hRh": ["snowberry/img/hRh.png", 41817], "hL": ["snowberry/img/hL.png", 35665], "hLh": ["snowberry/img/hLh.png", 35317], "hA": ["snowberry/img/hA.png", 40546], "hAh": ["snowberry/img/hAh.png", 40397], "hB": ["snowberry/img/hB.png", 37847], "hBh": ["snowberry/img/hBh.png", 37430], "hM": ["snowberry/img/hM.png", 41121], "hMh": ["snowberry/img/hMh.png", 40086], "i_bread0": ["snowberry/img/i_bread0.png", 27480], "i_bread1": ["snowberry/img/i_bread1.png", 50462], "i_bread2": ["snowberry/img/i_bread2.png", 37706], "i_bread3": ["snowberry/img/i_bread3.png", 39854], "i_bread4": ["snowberry/img/i_bread4.png", 49472], "i_bread5": ["snowberry/img/i_bread5.png", 75266], "i_berry0": ["snowberry/img/i_berry0.png", 47924], "i_berry1": ["snowberry/img/i_berry1.png", 56825], "i_berry2": ["snowberry/img/i_berry2.png", 51460], "i_berry3": ["snowberry/img/i_berry3.png", 54158], "i_berry4": ["snowberry/img/i_berry4.png", 51540], "i_berry5": ["snowberry/img/i_berry5.png", 68939], "i_dairy0": ["snowberry/img/i_dairy0.png", 27077], "i_dairy1": ["snowberry/img/i_dairy1.png", 18403], "i_dairy2": ["snowberry/img/i_dairy2.png", 39786], "i_dairy3": ["snowberry/img/i_dairy3.png", 35060], "i_dairy4": ["snowberry/img/i_dairy4.png", 43568], "i_dairy5": ["snowberry/img/i_dairy5.png", 42561], "i_tools0": ["snowberry/img/i_tools0.png", 23073], "i_tools1": ["snowberry/img/i_tools1.png", 29734], "i_tools2": ["snowberry/img/i_tools2.png", 28484], "i_tools3": ["snowberry/img/i_tools3.png", 38610], "i_tools4": ["snowberry/img/i_tools4.png", 38582], "g_bread": ["snowberry/img/g_bread.png", 56839], "g_berry": ["snowberry/img/g_berry.png", 79580], "g_dairy": ["snowberry/img/g_dairy.png", 46888], "g_tools": ["snowberry/img/g_tools.png", 57246], "ic_bolt": ["snowberry/img/ic_bolt.png", 10358], "ic_coin": ["snowberry/img/ic_coin.png", 17036], "ic_gem": ["snowberry/img/ic_gem.png", 12964], "ic_chest": ["snowberry/img/ic_chest.png", 47807], "ic_chesto": ["snowberry/img/ic_chesto.png", 50834], "ic_snow": ["snowberry/img/ic_snow.png", 27599], "ic_rock": ["snowberry/img/ic_rock.png", 39666], "ic_scroll": ["snowberry/img/ic_scroll.png", 11584], "ic_gift": ["snowberry/img/ic_gift.png", 49141], "fl0": ["snowberry/img/fl0.png", 101569], "fl1": ["snowberry/img/fl1.png", 94689], "fl2": ["snowberry/img/fl2.png", 121099], "d0": ["snowberry/img/d0.png", 87324], "d1": ["snowberry/img/d1.png", 65715], "d2": ["snowberry/img/d2.png", 25406], "d3": ["snowberry/img/d3.png", 60768], "d4": ["snowberry/img/d4.png", 50711], "d5": ["snowberry/img/d5.png", 83935], "a_R": ["snowberry/img/a_R.png", 188888], "a_Rh": ["snowberry/img/a_Rh.png", 189604], "a_L": ["snowberry/img/a_L.png", 178709], "a_Lh": ["snowberry/img/a_Lh.png", 178218], "a_A": ["snowberry/img/a_A.png", 182145], "a_Ah": ["snowberry/img/a_Ah.png", 181657], "a_B": ["snowberry/img/a_B.png", 240642], "a_Bh": ["snowberry/img/a_Bh.png", 240598], "a_M": ["snowberry/img/a_M.png", 176066], "a_Mh": ["snowberry/img/a_Mh.png", 176806], "m_before": ["snowberry/img/m_before.jpg", 270506], "m_storm": ["snowberry/img/m_storm.jpg", 288899], "m_snow": ["snowberry/img/m_snow.jpg", 272466], "m_spring": ["snowberry/img/m_spring.jpg", 276549], "m_ch1": ["snowberry/img/m_ch1.jpg", 276070], "cab_front": ["snowberry/img/cab_front.png", 116995], "cab_top": ["snowberry/img/cab_top.png", 19905], "cab_body": ["snowberry/img/cab_body.png", 20343], "cab_house": ["snowberry/img/cab_house.png", 61620]}, "sfx": {"bonk": ["snowberry/sfx/bonk.wav", 18878], "bonus": ["snowberry/sfx/bonus.mp3", 14445], "chest": ["snowberry/sfx/chest.mp3", 22365], "click": ["snowberry/sfx/click.wav", 10898], "coins": ["snowberry/sfx/coins.mp3", 13365], "correct": ["snowberry/sfx/correct.mp3", 18045], "ding": ["snowberry/sfx/ding.mp3", 13725], "discover": ["snowberry/sfx/discover.mp3", 16605], "drop": ["snowberry/sfx/drop.wav", 21578], "energy": ["snowberry/sfx/energy.mp3", 15885], "flake": ["snowberry/sfx/flake.mp3", 13725], "gem": ["snowberry/sfx/gem.mp3", 16245], "gen": ["snowberry/sfx/gen.mp3", 9045], "gift": ["snowberry/sfx/gift.mp3", 25605], "levelup": ["snowberry/sfx/levelup.mp3", 23805], "merge1": ["snowberry/sfx/merge1.mp3", 13005], "merge2": ["snowberry/sfx/merge2.mp3", 13365], "merge3": ["snowberry/sfx/merge3.mp3", 14085], "merge4": ["snowberry/sfx/merge4.mp3", 13725], "merge5": ["snowberry/sfx/merge5.mp3", 13725], "next": ["snowberry/sfx/next.wav", 11526], "oops": ["snowberry/sfx/oops.mp3", 10125], "pick": ["snowberry/sfx/pick.wav", 17904], "reveal": ["snowberry/sfx/reveal.mp3", 50085], "rocks": ["snowberry/sfx/rocks.mp3", 13725], "said": ["snowberry/sfx/said.mp3", 9765], "snow": ["snowberry/sfx/snow.mp3", 11565], "tile": ["snowberry/sfx/tile.wav", 10280], "untile": ["snowberry/sfx/untile.wav", 12680], "wrong": ["snowberry/sfx/wrong.mp3", 11565]}, "voice": {"ve_2": ["snowberry/voice/ve_2.mp3", 34221], "ve_3": ["snowberry/voice/ve_3.mp3", 18477], "vr_story_1": ["snowberry/voice/vr_story_1.mp3", 49005], "vr_ord_10": ["snowberry/voice/vr_ord_10.mp3", 41133], "va_1": ["snowberry/voice/va_1.mp3", 46509], "vs11_6": ["snowberry/voice/vs11_6.mp3", 15597], "vs14_1": ["snowberry/voice/vs14_1.mp3", 14637], "vr_ord_8": ["snowberry/voice/vr_ord_8.mp3", 17901], "vl_ord_1": ["snowberry/voice/vl_ord_1.mp3", 26541], "vs11_4": ["snowberry/voice/vs11_4.mp3", 17133], "ve_6": ["snowberry/voice/ve_6.mp3", 11757], "vn_rid_4": ["snowberry/voice/vn_rid_4.mp3", 39981], "va_4": ["snowberry/voice/va_4.mp3", 27309], "vs11_3": ["snowberry/voice/vs11_3.mp3", 16941], "vs10_7": ["snowberry/voice/vs10_7.mp3", 26733], "vs12_12": ["snowberry/voice/vs12_12.mp3", 12333], "vs14_9": ["snowberry/voice/vs14_9.mp3", 8877], "va_7": ["snowberry/voice/va_7.mp3", 11565], "vn_rid_6": ["snowberry/voice/vn_rid_6.mp3", 45549], "vs11_7": ["snowberry/voice/vs11_7.mp3", 16749], "vs10_5": ["snowberry/voice/vs10_5.mp3", 29421], "vr_story_2": ["snowberry/voice/vr_story_2.mp3", 55149], "vm_3": ["snowberry/voice/vm_3.mp3", 33453], "vl_story_2": ["snowberry/voice/vl_story_2.mp3", 26157], "vs11_1": ["snowberry/voice/vs11_1.mp3", 23085], "vn_rules_3": ["snowberry/voice/vn_rules_3.mp3", 47085], "vs12_4": ["snowberry/voice/vs12_4.mp3", 23277], "vs14_7": ["snowberry/voice/vs14_7.mp3", 7149], "vr_story_7": ["snowberry/voice/vr_story_7.mp3", 24237], "vr_story_10": ["snowberry/voice/vr_story_10.mp3", 29997], "vr_ord_2": ["snowberry/voice/vr_ord_2.mp3", 21741], "vs14_3": ["snowberry/voice/vs14_3.mp3", 14061], "ve_7": ["snowberry/voice/ve_7.mp3", 15021], "vn_rules_5": ["snowberry/voice/vn_rules_5.mp3", 45741], "vl_story_1": ["snowberry/voice/vl_story_1.mp3", 41709], "vs15_1": ["snowberry/voice/vs15_1.mp3", 32685], "vs12_3": ["snowberry/voice/vs12_3.mp3", 23853], "va_5": ["snowberry/voice/va_5.mp3", 21741], "vl_ord_5": ["snowberry/voice/vl_ord_5.mp3", 24045], "vs13_6": ["snowberry/voice/vs13_6.mp3", 14061], "vm_7": ["snowberry/voice/vm_7.mp3", 26925], "vs14_6": ["snowberry/voice/vs14_6.mp3", 9837], "vn_rules_1": ["snowberry/voice/vn_rules_1.mp3", 41901], "vs11_2": ["snowberry/voice/vs11_2.mp3", 23085], "vs13_5": ["snowberry/voice/vs13_5.mp3", 12333], "vr_story_3": ["snowberry/voice/vr_story_3.mp3", 33645], "vn_rules_7": ["snowberry/voice/vn_rules_7.mp3", 23853], "ve_1": ["snowberry/voice/ve_1.mp3", 30381], "vs14_11": ["snowberry/voice/vs14_11.mp3", 10029], "vl17_2": ["snowberry/voice/vl17_2.mp3", 30381], "vs10_1": ["snowberry/voice/vs10_1.mp3", 28653], "vs14_8": ["snowberry/voice/vs14_8.mp3", 6957], "vn_rid_9": ["snowberry/voice/vn_rid_9.mp3", 34605], "vs12_2": ["snowberry/voice/vs12_2.mp3", 22317], "vn_rules_9": ["snowberry/voice/vn_rules_9.mp3", 32877], "vl_ord_4": ["snowberry/voice/vl_ord_4.mp3", 22509], "vs14_10": ["snowberry/voice/vs14_10.mp3", 7341], "vs11_10": ["snowberry/voice/vs11_10.mp3", 15597], "vr_ord_9": ["snowberry/voice/vr_ord_9.mp3", 24237], "vl_ord_9": ["snowberry/voice/vl_ord_9.mp3", 28845], "vm_5": ["snowberry/voice/vm_5.mp3", 14253], "vs11_12": ["snowberry/voice/vs11_12.mp3", 18093], "vs12_8": ["snowberry/voice/vs12_8.mp3", 14829], "vr_ord_5": ["snowberry/voice/vr_ord_5.mp3", 20397], "vl_ord_3": ["snowberry/voice/vl_ord_3.mp3", 34413], "vn16_1": ["snowberry/voice/vn16_1.mp3", 39789], "vn_rules_6": ["snowberry/voice/vn_rules_6.mp3", 29997], "vs13_7": ["snowberry/voice/vs13_7.mp3", 8109], "vs14_5": ["snowberry/voice/vs14_5.mp3", 14829], "vm_6": ["snowberry/voice/vm_6.mp3", 28077], "vr_ord_7": ["snowberry/voice/vr_ord_7.mp3", 22509], "vn_rid_8": ["snowberry/voice/vn_rid_8.mp3", 28269], "vr_story_9": ["snowberry/voice/vr_story_9.mp3", 24237], "vs10_3": ["snowberry/voice/vs10_3.mp3", 25773], "vm_1": ["snowberry/voice/vm_1.mp3", 44205], "vs15_2": ["snowberry/voice/vs15_2.mp3", 31341], "vr_story_6": ["snowberry/voice/vr_story_6.mp3", 21741], "vl_story_3": ["snowberry/voice/vl_story_3.mp3", 31533], "vs12_11": ["snowberry/voice/vs12_11.mp3", 16749], "vl_story_4": ["snowberry/voice/vl_story_4.mp3", 25965], "vs11_11": ["snowberry/voice/vs11_11.mp3", 16941], "vs12_6": ["snowberry/voice/vs12_6.mp3", 23853], "vl_ord_2": ["snowberry/voice/vl_ord_2.mp3", 17517], "vl_ord_7": ["snowberry/voice/vl_ord_7.mp3", 12141], "vn_rid_7": ["snowberry/voice/vn_rid_7.mp3", 42093], "vs13_3": ["snowberry/voice/vs13_3.mp3", 14061], "vs14_4": ["snowberry/voice/vs14_4.mp3", 13677], "vn_rid_13": ["snowberry/voice/vn_rid_13.mp3", 29037], "vl_ord_8": ["snowberry/voice/vl_ord_8.mp3", 16557], "vs13_4": ["snowberry/voice/vs13_4.mp3", 10989], "vs11_5": ["snowberry/voice/vs11_5.mp3", 14637], "vs10_4": ["snowberry/voice/vs10_4.mp3", 26157], "vs13_12": ["snowberry/voice/vs13_12.mp3", 12333], "vm_8": ["snowberry/voice/vm_8.mp3", 20973], "vn_rid_11": ["snowberry/voice/vn_rid_11.mp3", 44397], "vs12_9": ["snowberry/voice/vs12_9.mp3", 19821], "vn_rules_10": ["snowberry/voice/vn_rules_10.mp3", 15981], "va_9": ["snowberry/voice/va_9.mp3", 21357], "vr18_1": ["snowberry/voice/vr18_1.mp3", 64749], "vr_story_8": ["snowberry/voice/vr_story_8.mp3", 27309], "vs13_10": ["snowberry/voice/vs13_10.mp3", 11757], "vs11_9": ["snowberry/voice/vs11_9.mp3", 22317], "vn_rules_8": ["snowberry/voice/vn_rules_8.mp3", 39981], "vl_ord_6": ["snowberry/voice/vl_ord_6.mp3", 26541], "vl_story_6": ["snowberry/voice/vl_story_6.mp3", 36333], "vn_rules_4": ["snowberry/voice/vn_rules_4.mp3", 53421], "vs12_1": ["snowberry/voice/vs12_1.mp3", 28077], "vs10_2": ["snowberry/voice/vs10_2.mp3", 25965], "vl_story_7": ["snowberry/voice/vl_story_7.mp3", 20973], "vn_rid_2": ["snowberry/voice/vn_rid_2.mp3", 38445], "vs13_9": ["snowberry/voice/vs13_9.mp3", 17325], "vs13_2": ["snowberry/voice/vs13_2.mp3", 14253], "ve_8": ["snowberry/voice/ve_8.mp3", 24237], "vr_story_5": ["snowberry/voice/vr_story_5.mp3", 39981], "vs11_8": ["snowberry/voice/vs11_8.mp3", 15021], "vs15_4": ["snowberry/voice/vs15_4.mp3", 30957], "vl_story_5": ["snowberry/voice/vl_story_5.mp3", 14829], "vn_rid_10": ["snowberry/voice/vn_rid_10.mp3", 36333], "vr_ord_4": ["snowberry/voice/vr_ord_4.mp3", 24813], "vs15_3": ["snowberry/voice/vs15_3.mp3", 25773], "vn_rules_2": ["snowberry/voice/vn_rules_2.mp3", 49581], "vn_rid_5": ["snowberry/voice/vn_rid_5.mp3", 48045], "vr_ord_3": ["snowberry/voice/vr_ord_3.mp3", 22701], "va_3": ["snowberry/voice/va_3.mp3", 19629], "vs12_5": ["snowberry/voice/vs12_5.mp3", 22893], "vs13_1": ["snowberry/voice/vs13_1.mp3", 16173], "va_2": ["snowberry/voice/va_2.mp3", 22125], "vs13_11": ["snowberry/voice/vs13_11.mp3", 12141], "ve_4": ["snowberry/voice/ve_4.mp3", 33645], "vs10_8": ["snowberry/voice/vs10_8.mp3", 25389], "vr_story_11": ["snowberry/voice/vr_story_11.mp3", 31341], "vr_ord_6": ["snowberry/voice/vr_ord_6.mp3", 31725], "vl17_1": ["snowberry/voice/vl17_1.mp3", 24621], "vr18_2": ["snowberry/voice/vr18_2.mp3", 44397], "vn_rid_1": ["snowberry/voice/vn_rid_1.mp3", 52077], "vm_2": ["snowberry/voice/vm_2.mp3", 31149], "vs13_8": ["snowberry/voice/vs13_8.mp3", 16365], "vs12_7": ["snowberry/voice/vs12_7.mp3", 25005], "vs15_6": ["snowberry/voice/vs15_6.mp3", 30381], "vn_rid_3": ["snowberry/voice/vn_rid_3.mp3", 50157], "va_8": ["snowberry/voice/va_8.mp3", 11565], "vm_4": ["snowberry/voice/vm_4.mp3", 23277], "vr_story_4": ["snowberry/voice/vr_story_4.mp3", 24429], "vs12_10": ["snowberry/voice/vs12_10.mp3", 18285], "ve_5": ["snowberry/voice/ve_5.mp3", 29037], "vn_rid_14": ["snowberry/voice/vn_rid_14.mp3", 23661], "vs15_5": ["snowberry/voice/vs15_5.mp3", 28077], "vr_ord_1": ["snowberry/voice/vr_ord_1.mp3", 23661], "vm_9": ["snowberry/voice/vm_9.mp3", 25005], "vs14_2": ["snowberry/voice/vs14_2.mp3", 15213], "vn_rid_12": ["snowberry/voice/vn_rid_12.mp3", 32493], "vs10_6": ["snowberry/voice/vs10_6.mp3", 20205], "va_6": ["snowberry/voice/va_6.mp3", 17133]}, "music": {"a": 0.5, "b": 170.65, "parts": [["snowberry/music/music_1.bin", 921600], ["snowberry/music/music_2.bin", 921600], ["snowberry/music/music_3.bin", 896301]]}, "loops": {"storm": {"a": 8.0, "b": 50.0, "parts": [["snowberry/loops/storm_1.bin", 606921]]}, "cue_before": {"a": 8.0, "b": 75.0, "parts": [["snowberry/loops/cue_before_1.bin", 921600], ["snowberry/loops/cue_before_2.bin", 287599]]}, "cue_winter": {"a": 8.0, "b": 75.0, "parts": [["snowberry/loops/cue_winter_1.bin", 921600], ["snowberry/loops/cue_winter_2.bin", 287599]]}, "cue_spring": {"a": 8.0, "b": 75.0, "parts": [["snowberry/loops/cue_spring_1.bin", 921600], ["snowberry/loops/cue_spring_2.bin", 287599]]}, "birds": {"a": 8.0, "b": 58.0, "parts": [["snowberry/loops/birds_1.bin", 660682]]}}};</script>
+<script>window.__SFX={};</script>
+<script>window.__VOMAP={"N|Welcome to Snowberry, a little village in the mountains.": "vn_rules_1", "N|Last winter, the snow was very heavy, and everyone left the village.": "vn_rules_2", "N|Now it's spring. Help the villagers bring Snowberry back to life!": "vn_rules_3", "N|Tap the glowing objects to get new things. Each tap uses one lightning bolt.": "vn_rules_4", "N|Drag two things that match onto each other. They turn into something better!": "vn_rules_5", "N|Listen to the villagers and bring them what they ask for.": "vn_rules_6", "N|Use your coins to repair the village.": "vn_rules_7", "N|When you run out of energy, say some sentences aloud to get more.": "vn_rules_8", "N|Always say the sentence aloud before you build it!": "vn_rules_9", "N|Ready? Let's go!": "vn_rules_10", "N|It's white. It comes from cows. You can drink it from a glass.": "vn_rid_1", "N|It's small, round and blue. It grows on a bush.": "vn_rid_2", "N|It's soft and white. You need it to make bread. It comes in a bag.": "vn_rid_3", "N|It's yellow and soft. You put it on your bread in the morning.": "vn_rid_4", "N|It's sweet and purple. It's in a glass jar with a red and white lid.": "vn_rid_5", "N|It's long and thin and made of metal. You hit it with a hammer.": "vn_rid_6", "N|It has a wooden handle. Carpenters use it to hit nails.": "vn_rid_7", "N|It's yellow and it has got lots of holes in it.": "vn_rid_8", "N|It's small and round. You can eat it for breakfast.": "vn_rid_9", "N|It has got sharp teeth, but it doesn't eat. It cuts wood.": "vn_rid_10", "N|It's big and round. It's a birthday treat with blueberries on top.": "vn_rid_11", "N|It's made of milk, and it's round like a big wheel.": "vn_rid_12", "N|You carry it on your arm. It's full of bread.": "vn_rid_13", "N|It's red, and you keep your tools in it.": "vn_rid_14", "R|Oh, hello! You must be Sophia. I'm Rosa, the baker.": "vr_story_1", "R|This is my bakery. Last winter, a terrible storm hit Snowberry.": "vr_story_2", "R|The snow broke the roof, and the wind blew the sign away.": "vr_story_3", "R|Everyone left, and the village fell asleep.": "vr_story_4", "R|But now the snow has melted. Will you help me open the bakery again?": "vr_story_5", "R|Look up! There's a big hole in the roof.": "vr_story_6", "R|The oven is cold. What do we need?": "vr_story_7", "R|The windows are so dirty! I can't see a thing.": "vr_story_8", "R|Everything is ready! Shall we open the doors?": "vr_story_9", "R|Listen\u2026 People are coming back to Snowberry!": "vr_story_10", "R|Thank you, Sophia. Snowberry is waking up!": "vr_story_11", "R|Could you bring me a bag of flour, please?": "vr_ord_1", "R|I need two bags of flour, please.": "vr_ord_2", "R|Can you find me a bowl of blueberries?": "vr_ord_3", "R|I need a bottle of milk for my cakes.": "vr_ord_4", "R|Could you bring me a block of butter, please?": "vr_ord_5", "R|Can you bring me a ball of dough? I want to bake some rolls.": "vr_ord_6", "R|Thank you, Sophia! That's perfect.": "vr_ord_7", "R|Wonderful, thank you!": "vr_ord_8", "R|Hmm, that's not what I asked for.": "vr_ord_9", "R|Look what I found behind the counter: an old map of Snowberry!": "vr_ord_10", "L|Hi, I'm Leo, the carpenter. I can fix almost anything!": "vl_story_1", "L|But I need the right tools. Can you find them for me?": "vl_story_2", "L|There's snow everywhere! What should we do first?": "vl_story_3", "L|The door is broken. What do we need to fix it?": "vl_story_4", "L|Of course! Leave it to me.": "vl_story_5", "L|The wind blew the old sign away. What shall we call the bakery now?": "vl_story_6", "L|Tomorrow, let's fix the cable car!": "vl_story_7", "L|Could you bring me a hammer, please?": "vl_ord_1", "L|I need two nails, please.": "vl_ord_2", "L|Can you bring me a saw? This plank is too long.": "vl_ord_3", "L|I need a drill. Have you got one?": "vl_ord_4", "L|Have you got a toolbox? Mine is broken.": "vl_ord_5", "L|I'm hungry! Could I have a bread roll, please?": "vl_ord_6", "L|Great, thanks!": "vl_ord_7", "L|Just what I needed. Thanks!": "vl_ord_8", "L|Hmm, that's not what I asked for.": "vl_ord_9", "A|Hello! I'm Anna. I look after the forest and the mountain paths.": "va_1", "A|Hi! Could I have a loaf of bread, please?": "va_2", "A|I'd like a jar of blueberry jam, please.": "va_3", "A|Have you got any cheese? I'd like a piece, please.": "va_4", "A|Can I have two bread rolls for my walk?": "va_5", "A|Could I have a bottle of milk, please?": "va_6", "A|Thank you very much!": "va_7", "A|Lovely, thanks!": "va_8", "A|Hmm, that's not what I asked for.": "va_9", "B|Hello! I'm Mr Baumann. I keep sheep and goats up on the hill.": "vm_1", "B|Hello there! I'd like a wheel of cheese, please.": "vm_2", "B|Could I have a blueberry pie? It's my favourite.": "vm_3", "B|I'll take a basket of bread for the farm, please.": "vm_4", "B|Have you got any butter today?": "vm_5", "B|A bottle of milk, please. It's for my baby goats.": "vm_6", "B|Thank you, Sophia! Just what I wanted.": "vm_7", "B|That's very kind of you. Thank you!": "vm_8", "B|Hmm, that's not what I asked for.": "vm_9", "M|Hi there! I'm Mei. I teach rock climbing.": "ve_1", "M|I'm going climbing. Could I have three bread rolls, please?": "ve_2", "M|I'd like a bowl of blueberries, please.": "ve_3", "M|Have you got a blueberry cake? It's my friend's birthday today.": "ve_4", "M|Can I have a loaf of bread and a piece of cheese, please?": "ve_5", "M|Brilliant, thank you!": "ve_6", "M|Thanks, Sophia! See you later.": "ve_7", "M|Hmm, that's not what I asked for.": "ve_8", "S|Yes, of course! I'd love to help.": "vs10_1", "S|Let's clear the path to the door first.": "vs10_2", "S|We need a hammer and some nails.": "vs10_3", "S|Leo, could you fix the roof, please?": "vs10_4", "S|We need some dry wood and some matches.": "vs10_5", "S|Don't worry. I'll clean them for you.": "vs10_6", "S|Let's call it Snowberry Bakery!": "vs10_7", "S|Yes! Let's open the bakery!": "vs10_8", "S|Could I have a loaf of bread, please?": "vs11_1", "S|I'd like two bread rolls, please.": "vs11_2", "S|Have you got any blueberry jam?": "vs11_3", "S|How much is a jar of jam?": "vs11_4", "S|How many rolls would you like?": "vs11_5", "S|How much flour do you need?": "vs11_6", "S|There isn't any milk left.": "vs11_7", "S|Is there any cheese in the kitchen?": "vs11_8", "S|We need some butter and some eggs.": "vs11_9", "S|What time does the bakery open?": "vs11_10", "S|It opens at seven o'clock.": "vs11_11", "S|It closes at half past six.": "vs11_12", "S|The storm broke the roof last winter.": "vs12_1", "S|The wind blew the sign away.": "vs12_2", "S|Everyone left the village in December.": "vs12_3", "S|Leo fixed the door with a hammer.": "vs12_4", "S|Rosa made a blueberry cake.": "vs12_5", "S|Mr Baumann came down from the hill.": "vs12_6", "S|We found an old map in the bakery.": "vs12_7", "S|Where did you put the hammer?": "vs12_8", "S|I took the bread out of the oven.": "vs12_9", "S|The bread smells delicious!": "vs12_10", "S|Could you open the window, please?": "vs12_11", "S|Did you bring the milk?": "vs12_12", "S|an ear of wheat": "vs13_1", "S|a bag of flour": "vs13_2", "S|a ball of dough": "vs13_3", "S|a bread roll": "vs13_4", "S|a loaf of bread": "vs13_5", "S|a basket of bread": "vs13_6", "S|a blueberry": "vs13_7", "S|a bowl of blueberries": "vs13_8", "S|a jar of blueberry jam": "vs13_9", "S|a jam tart": "vs13_10", "S|a blueberry pie": "vs13_11", "S|a blueberry cake": "vs13_12", "S|a glass of milk": "vs14_1", "S|a bottle of milk": "vs14_2", "S|a block of butter": "vs14_3", "S|a piece of cheese": "vs14_4", "S|a wheel of cheese": "vs14_5", "S|a cheese board": "vs14_6", "S|a nail": "vs14_7", "S|a hammer": "vs14_8", "S|a saw": "vs14_9", "S|a drill": "vs14_10", "S|a toolbox": "vs14_11", "S|Let's put the flower box under the window.": "vs15_1", "S|Let's put the bench in front of the bakery.": "vs15_2", "S|Let's hang the lanterns above the door.": "vs15_3", "S|Let's put the table between the two trees.": "vs15_4", "S|Let's put the little tree next to the door.": "vs15_5", "S|Let's leave the flower cart near the path.": "vs15_6", "N|Listen, build the sentence, then say it aloud!": "vn16_1", "L|Look up! There's a big hole in the roof.": "vl17_1", "L|The oven is cold. What do we need?": "vl17_2", "R|Wonderful! I'm going down to the valley to get flour and milk. Leo will help you.": "vr18_1", "R|I'm back! Oh, look! There's light in my bakery!": "vr18_2"};</script>
+<script>/* Snowberry — aperçu jouable (prototype). Pas de voix : les répliques s'affichent en texte. */
+(function () {
+"use strict";
+var IMG = window.__IMG;
+var $ = function (id) { return document.getElementById(id); };
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+/* ---------- son ---------- */
+var SND = (function () {
+  var ctx = null, buf = {}, master, sfxG, musG, musSrc = null, ducked = 0;
+  var off = { m: false, s: false };
+  var vol = { m: 70, s: 80 };
+  try {
+    off.m = localStorage.getItem("snowberry_music") === "off"; off.s = localStorage.getItem("snowberry_sfx") === "off";
+    var vm = localStorage.getItem("snowberry_vm"), vs = localStorage.getItem("snowberry_vs");
+    if (vm !== null) vol.m = +vm; if (vs !== null) vol.s = +vs;
+  } catch (e) {}
+  function sg() { return off.s ? 0 : 1.1 * Math.pow(vol.s / 100, 1.6); }
+  function ab(d) { if (typeof d !== "string") return d; var s = atob(d.split(",")[1]), n = s.length, a = new Uint8Array(n); for (var i = 0; i < n; i++) a[i] = s.charCodeAt(i); return a.buffer; }
+  function decode(name, data, cb) {
+    try { var p = ctx.decodeAudioData(ab(data), function (b) { buf[name] = b; if (cb) cb(); if (want && want.name === name) { var w = want; want = null; if (Date.now() - w.t < 12000) voice(w.name, w.done); } }, function () {}); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function init() {
+    if (ctx) { if (ctx.state === "suspended" && ctx.resume) ctx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { ctx = new AC(); } catch (e) { return; }
+    master = ctx.createGain(); master.connect(ctx.destination);
+    sfxG = ctx.createGain(); sfxG.gain.value = sg(); sfxG.connect(master);
+    musG = ctx.createGain(); musG.gain.value = 0; musG.connect(master);
+    var u = ctx.createBufferSource(); u.buffer = ctx.createBuffer(1, 1, 22050); u.connect(master); u.start(0);
+    var V = window.__VOICE || {}, vk = Object.keys(V).sort(function (a, b) { return (a.indexOf("vn_rules") === 0 ? 0 : 1) - (b.indexOf("vn_rules") === 0 ? 0 : 1); });
+    vk.forEach(function (v) { decode(v, V[v]); });
+    var S = window.__SFX || {}; for (var k in S) decode(k, S[k]);
+    if (window.__MUSIC) decode("music", window.__MUSIC.data, startMusic);
+    var LP = window.__LOOPS || {}; Object.keys(LP).forEach(function (n) { decode("L_" + n, LP[n].data, function () { if (lp[n] && lp[n].want > 0) loop(n, lp[n].want, 1.5); }); });
+  }
+  function play(name, vol, delay, rate) {
+    if (!ctx || !buf[name] || off.s) return;
+    var s = ctx.createBufferSource(); s.buffer = buf[name]; if (rate) s.playbackRate.value = rate;
+    var g = ctx.createGain(); g.gain.value = vol == null ? 1 : vol; s.connect(g); g.connect(sfxG);
+    s.start(ctx.currentTime + (delay || 0));
+  }
+  var vsrc = null, vtalk = 0, want = null;
+  function level() { return off.m ? 0 : (vtalk ? .45 : ducked ? .7 : 1) * .6 * Math.pow(vol.m / 100, 1.6); }
+  function voice(name, done) {
+    stopVoice();
+    if (ctx && !buf[name] && window.__VOICE && window.__VOICE[name]) { want = { name: name, done: done, t: Date.now() }; return true; }   /* pas encore décodée : elle partira dès qu'elle est prête */
+    if (!ctx || !buf[name]) { if (done) done(false); return false; }
+    var s = ctx.createBufferSource(); s.buffer = buf[name]; s.connect(master); vsrc = s; vtalk = 1; setMusic();
+    s.onended = function () { if (vsrc === s) { vsrc = null; vtalk = 0; setMusic(); if (done) done(true); } };
+    s.start(ctx.currentTime + .05); window.__lastVoice = name; return true;
+  }
+  function stopVoice() { want = null; if (vsrc) { var s = vsrc; vsrc = null; try { s.onended = null; s.stop(); } catch (e) {} vtalk = 0; setMusic(); } }
+  var musicOK = false, lp = {}, cg = null;
+  function cueLevel() { return off.m ? 0 : (vtalk ? .55 : 1) * .62 * Math.pow(vol.m / 100, 1.6); }
+  function cueG() { if (!cg) { cg = ctx.createGain(); cg.gain.value = cueLevel(); cg.connect(master); } return cg; }
+  function loop(n, lvl, fade) {   /* boucles d'ambiance et musiques d'intro, avec fondu */
+    if (!ctx) { lp[n] = { want: lvl }; return; }
+    var L = lp[n] || (lp[n] = { want: 0 }); L.want = lvl; fade = fade || 1.5;
+    if (lvl > 0 && !L.src) {
+      if (!buf["L_" + n]) return;
+      var g = ctx.createGain(); g.gain.value = 0; g.connect(n.indexOf("cue_") === 0 ? cueG() : sfxG);
+      var src = ctx.createBufferSource(); src.buffer = buf["L_" + n]; src.loop = true;
+      var d = window.__LOOPS[n]; src.loopStart = d.a; src.loopEnd = d.b; src.connect(g); src.start(0, 0);
+      L.src = src; L.g = g;
+    }
+    if (!L.src) return;
+    L.g.gain.cancelScheduledValues(ctx.currentTime); L.g.gain.setValueAtTime(L.g.gain.value, ctx.currentTime);
+    L.g.gain.linearRampToValueAtTime(lvl, ctx.currentTime + fade);
+    if (lvl <= 0) { var s0 = L.src; L.src = null; setTimeout(function () { try { s0.stop(); } catch (e) {} }, fade * 1000 + 100); }
+  }
+  function startMusic() {
+    if (musSrc || !buf.music || !musicOK) return;
+    musSrc = ctx.createBufferSource(); musSrc.buffer = buf.music; musSrc.loop = true;
+    musSrc.loopStart = window.__MUSIC.a; musSrc.loopEnd = window.__MUSIC.b;
+    musSrc.connect(musG); musSrc.start(0, window.__MUSIC.a);
+    musG.gain.setValueAtTime(level(), ctx.currentTime);
+  }
+  function setMusic() { if (musG) musG.gain.setTargetAtTime(level(), ctx.currentTime, .3); if (cg) cg.gain.setTargetAtTime(cueLevel(), ctx.currentTime, .3); }
+  return {
+    init: init, play: play, voice: voice, stopVoice: stopVoice, loop: loop,
+    go: function () { if (musicOK) return; musicOK = true; if (ctx) { startMusic(); if (musG) { musG.gain.setValueAtTime(0, ctx.currentTime); musG.gain.linearRampToValueAtTime(level(), ctx.currentTime + 2); } } },
+    started: function () { return musicOK; },
+    has: function (n) { return !!buf[n]; },
+    busy: function () { return !!vsrc || !!want; },
+    duck: function (d) { if (d !== ducked) { ducked = d; setMusic(); } },
+    toggle: function (w) {
+      off[w] = !off[w];
+      try { localStorage.setItem(w === "m" ? "snowberry_music" : "snowberry_sfx", off[w] ? "off" : "on"); } catch (e) {}
+      if (w === "m") setMusic(); else if (sfxG) sfxG.gain.value = sg();
+      return off[w];
+    },
+    isOff: function (w) { return off[w]; },
+    vol: function (w, v) {
+      if (v == null) return vol[w];
+      vol[w] = v; off[w] = false;
+      try { localStorage.setItem("snowberry_v" + w, v); localStorage.setItem(w === "m" ? "snowberry_music" : "snowberry_sfx", "on"); } catch (e) {}
+      if (w === "m") setMusic(); else if (sfxG) sfxG.gain.value = sg();
+    }
+  };
+})();
+function sfx(n, v, d, r) { SND.play(n, v, d, r); }
+var VO = window.__VOMAP || {};
+function vkey(w, text) { return (w || "N") + "|" + text; }
+function vo(w, text, done) { var n = VO[vkey(w, text)]; if (!n) return false; SND.init(); return SND.voice(n, done); }
+function earBtn(w, text) { if (!VO[vkey(w, text)]) return null; var b = el("button", "dear", "👂"); b.onclick = function () { vo(w, text); }; return b; }
+
+/* ---------- effets visuels ---------- */
+function rectOf(e) { var r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
+function later(f, ms) { setTimeout(f, ms || 30); }
+function burst(x, y, kind, n) {
+  var L = document.getElementById("fx"); if (!L) return;
+  n = n || (kind === "confetti" ? 46 : 12);
+  var cols = kind === "snow" ? ["#ffffff", "#e8f4ff", "#cfe6ff"] : kind === "dust" ? ["#b9ada0", "#9c8f80", "#d8cfc4"] :
+             kind === "confetti" ? ["#ff5a6e", "#ffc23a", "#4ccf7a", "#3fa9ff", "#b46bff", "#ff8a3a"] : ["#fff7c2", "#ffd34d", "#ffffff", "#ffe27a"];
+  for (var i = 0; i < n; i++) (function (i) {
+    var p = document.createElement("div"); p.className = "pt-" + kind;
+    var c = cols[i % cols.length], a = Math.random() * Math.PI * 2, d, sz, dur;
+    if (kind === "confetti") { sz = 7 + Math.random() * 7; d = 0; dur = 1400 + Math.random() * 900; }
+    else if (kind === "dust") { sz = 14 + Math.random() * 18; d = 30 + Math.random() * 50; dur = 900; }
+    else { sz = (kind === "snow" ? 5 : 4) + Math.random() * 7; d = 28 + Math.random() * 46; dur = 600 + Math.random() * 300; }
+    p.style.width = sz + "px"; p.style.height = (kind === "confetti" ? sz * .45 : sz) + "px"; p.style.background = c;
+    if (kind === "spark") p.style.boxShadow = "0 0 " + (sz * 1.5) + "px " + (sz * .4) + "px " + c;
+    var sx = kind === "confetti" ? x + (Math.random() - .5) * 260 : x, sy = kind === "confetti" ? y - Math.random() * 60 : y;
+    p.style.left = sx + "px"; p.style.top = sy + "px"; p.style.transition = "transform " + dur + "ms cubic-bezier(.15,.7,.3,1), opacity " + dur + "ms ease-in";
+    L.appendChild(p);
+    later(function () {
+      var tx = kind === "confetti" ? (Math.random() - .5) * 160 : Math.cos(a) * d, ty = kind === "confetti" ? 260 + Math.random() * 280 : Math.sin(a) * d + (kind === "snow" ? 18 : 0);
+      p.style.transform = "translate(" + tx + "px," + ty + "px) rotate(" + (Math.random() * 720 - 360) + "deg) scale(" + (kind === "dust" ? 1.6 : .4) + ")";
+      p.style.opacity = "0";
+    }, 30 + (kind === "confetti" ? Math.random() * 300 : 0));
+    setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, dur + 400);
+  })(i);
+}
+function ring(x, y) {
+  var L = document.getElementById("fx"); if (!L) return;
+  var r = document.createElement("div"); r.className = "fxring"; r.style.left = x + "px"; r.style.top = y + "px"; L.appendChild(r);
+  later(function () { r.className = "fxring go"; }); setTimeout(function () { if (r.parentNode) r.parentNode.removeChild(r); }, 700);
+}
+function fly(src, from, to, n, done) {
+  var L = document.getElementById("fx"); if (!L || !from || !to) { if (done) done(); return; }
+  var a = rectOf(from), b = rectOf(to), left = n;
+  for (var i = 0; i < n; i++) (function (i) {
+    var p = document.createElement("img"); p.src = src; p.className = "flyer";
+    var ox = (Math.random() - .5) * 50, oy = (Math.random() - .5) * 30;
+    p.style.left = (a.x + ox - 16) + "px"; p.style.top = (a.y + oy - 16) + "px"; L.appendChild(p);
+    setTimeout(function () {
+      p.style.transform = "translate(" + (b.x - a.x - ox) + "px," + (b.y - a.y - oy) + "px) scale(.7)";
+      setTimeout(function () {
+        if (p.parentNode) p.parentNode.removeChild(p);
+        to.className = to.className.replace(" bump", ""); void to.offsetWidth; to.className += " bump";
+        if (--left === 0 && done) done();
+      }, 620);
+    }, 40 + i * 90);
+  })(i);
+}
+function banner(t) {
+  var L = document.getElementById("fx"); if (!L) return;
+  var b = document.createElement("div"); b.className = "fxban"; b.textContent = t; L.appendChild(b);
+  later(function () { b.className = "fxban on"; }, 40);
+  setTimeout(function () { b.className = "fxban on out"; }, 1700); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 2300);
+}
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+/* ---------- données ---------- */
+var CH = {
+  bread: { col: "#f0c27a", gen: "Wheat sheaf", it: ["an ear of wheat", "a bag of flour", "a ball of dough", "a bread roll", "a loaf of bread", "a basket of bread"] },
+  berry: { col: "#9aa8ec", gen: "Blueberry bush", it: ["a blueberry", "a bowl of blueberries", "a jar of blueberry jam", "a jam tart", "a blueberry pie", "a blueberry cake"] },
+  dairy: { col: "#f4f1e6", gen: "Milk churn", it: ["a glass of milk", "a bottle of milk", "a block of butter", "a piece of cheese", "a wheel of cheese", "a cheese board"] },
+  tools: { col: "#c4ccd3", gen: "Tool shed", it: ["a nail", "a hammer", "a saw", "a drill", "a toolbox"] }
+};
+var WHO = {
+  R: { name: "Rosa", job: "the baker", col: "#e08a6a", from: 0, ord: 4, thanks: ["Thank you, Sophia! That's perfect.", "Wonderful, thank you!"],
+       orders: [["Could you bring me a bag of flour, please?", [["bread", 1]]], ["I need two bags of flour, please.", [["bread", 1], ["bread", 1]]], ["Can you find me a bowl of blueberries?", [["berry", 1]]], ["I need a bottle of milk for my cakes.", [["dairy", 1]]], ["Could you bring me a block of butter, please?", [["dairy", 2]]], ["Can you bring me a ball of dough? I want to bake some rolls.", [["bread", 2]]]] },
+  L: { name: "Leo", job: "the carpenter", col: "#6aa36f", from: 0, thanks: ["Great, thanks!", "Just what I needed. Thanks!"],
+       orders: [["Could you bring me a hammer, please?", [["tools", 1]]], ["I need two nails, please.", [["tools", 0], ["tools", 0]]], ["Can you bring me a saw? This plank is too long.", [["tools", 2]]], ["I need a drill. Have you got one?", [["tools", 3]]], ["Have you got a toolbox? Mine is broken.", [["tools", 4]]], ["I'm hungry! Could I have a bread roll, please?", [["bread", 3]]]] },
+  A: { name: "Anna", job: "the forest ranger", col: "#7a8f3a", from: 3, hello: "Hello! I'm Anna. I look after the forest and the mountain paths.", thanks: ["Thank you very much!", "Lovely, thanks!"],
+       orders: [["Hi! Could I have a loaf of bread, please?", [["bread", 4]]], ["I'd like a jar of blueberry jam, please.", [["berry", 2]]], ["Have you got any cheese? I'd like a piece, please.", [["dairy", 3]]], ["Can I have two bread rolls for my walk?", [["bread", 3], ["bread", 3]]], ["Could I have a bottle of milk, please?", [["dairy", 1]]]] },
+  B: { name: "Mr Baumann", job: "the shepherd", col: "#8a6a4a", from: 4, hello: "Hello! I'm Mr Baumann. I keep sheep and goats up on the hill.", thanks: ["Thank you, Sophia! Just what I wanted.", "That's very kind of you. Thank you!"],
+       orders: [["Hello there! I'd like a wheel of cheese, please.", [["dairy", 4]]], ["Could I have a blueberry pie? It's my favourite.", [["berry", 4]]], ["I'll take a basket of bread for the farm, please.", [["bread", 5]]], ["Have you got any butter today?", [["dairy", 2]]], ["A bottle of milk, please. It's for my baby goats.", [["dairy", 1]]]] },
+  M: { name: "Mei", job: "the climbing instructor", col: "#c0405a", from: 6, hello: "Hi there! I'm Mei. I teach rock climbing.", thanks: ["Brilliant, thank you!", "Thanks, Sophia! See you later."],
+       orders: [["I'm going climbing. Could I have three bread rolls, please?", [["bread", 3], ["bread", 3], ["bread", 3]]], ["I'd like a bowl of blueberries, please.", [["berry", 1]]], ["Have you got a blueberry cake? It's my friend's birthday today.", [["berry", 5]]], ["Can I have a loaf of bread and a piece of cheese, please?", [["bread", 4], ["dairy", 3]]]] }
+};
+var RID = [
+  ["It's white. It comes from cows. You can drink it from a glass.", ["dairy", 0]],
+  ["It's small, round and blue. It grows on a bush.", ["berry", 0]],
+  ["It's soft and white. You need it to make bread. It comes in a bag.", ["bread", 1]],
+  ["It's yellow and soft. You put it on your bread in the morning.", ["dairy", 2]],
+  ["It's sweet and purple. It's in a glass jar with a red and white lid.", ["berry", 2]],
+  ["It's long and thin and made of metal. You hit it with a hammer.", ["tools", 0]],
+  ["It has a wooden handle. Carpenters use it to hit nails.", ["tools", 1]],
+  ["It's yellow and it has got lots of holes in it.", ["dairy", 3]],
+  ["It's small and round. You can eat it for breakfast.", ["bread", 3]],
+  ["It has got sharp teeth, but it doesn't eat. It cuts wood.", ["tools", 2]],
+  ["It's big and round. It's a birthday treat with blueberries on top.", ["berry", 5]],
+  ["It's made of milk, and it's round like a big wheel.", ["dairy", 4]],
+  ["You carry it on your arm. It's full of bread.", ["bread", 5]],
+  ["It's red, and you keep your tools in it.", ["tools", 4]]
+];
+var DECO = [
+  { n: "a flower box", cost: 1, s: "Let's put the flower box under the window." },
+  { n: "a wooden bench", cost: 2, s: "Let's put the bench in front of the bakery." },
+  { n: "some lanterns", cost: 2, s: "Let's hang the lanterns above the door." },
+  { n: "a table and two chairs", cost: 3, s: "Let's put the table between the two trees." },
+  { n: "a little fir tree", cost: 3, s: "Let's put the little tree next to the door." },
+  { n: "a flower cart", cost: 4, s: "Let's leave the flower cart near the path." }
+];
+var DTRAP = ["on", "behind", "below", "among", "at", "far"];
+var WRONG = "Hmm, that's not what I asked for.";
+var REP = [
+  { n: "Clear the path", who: "L", q: "There's snow everywhere! What should we do first?", s: "Let's clear the path to the door first.", trap: "clears", cost: 20 },
+  { n: "Fix the door", who: "L", q: "The door is broken. What do we need to fix it?", s: "We need a hammer and some nails.", trap: "much", cost: 40 },
+  { n: "Repair the roof", who: "L", q: "Look up! There's a big hole in the roof.", s: "Leo, could you fix the roof, please?", trap: "fixes", cost: 80, reply: ["L", "Of course! Leave it to me."] },
+  { n: "Light the oven", who: "L", q: "The oven is cold. What do we need?", s: "We need some dry wood and some matches.", trap: "a", cost: 120 },
+  { n: "Clean the windows", who: "R", q: "The windows are so dirty! I can't see a thing.", s: "Don't worry. I'll clean them for you.", trap: "its", cost: 160, after: ["R", "Look what I found behind the counter: an old map of Snowberry!"] },
+  { n: "Paint the sign", who: "L", q: "The wind blew the old sign away. What shall we call the bakery now?", s: "Let's call it Snowberry Bakery!", trap: "calls", cost: 200 },
+  { n: "Open the bakery", who: "R", q: "Everything is ready! Shall we open the doors?", s: "Yes! Let's open the bakery!", trap: "opens", cost: 250, after: ["R", "Listen… People are coming back to Snowberry!"] }
+];
+var ENERGY_S = [
+  ["Could I have a loaf of bread, please?", "an", 0], ["I'd like two bread rolls, please.", "roll", 0], ["Have you got any blueberry jam?", "a", 0],
+  ["How much is a jar of jam?", "many", 0], ["How many rolls would you like?", "much", 0], ["How much flour do you need?", "many", 0],
+  ["There isn't any milk left.", "some", 0], ["Is there any cheese in the kitchen?", "many", 0], ["We need some butter and some eggs.", "any", 0],
+  ["What time does the bakery open?", "do", 0], ["It opens at seven o'clock.", "in", 6], ["It closes at half past six.", "on", 6],
+  ["The storm broke the roof last winter.", "break", 0], ["The wind blew the sign away.", "blow", 0], ["Everyone left the village in December.", "leave", 0],
+  ["Leo fixed the door with a hammer.", "fix", 2], ["Rosa made a blueberry cake.", "make", 5], ["Mr Baumann came down from the hill.", "come", 4],
+  ["We found an old map in the bakery.", "finds", 5], ["Where did you put the hammer?", "does", 0], ["I took the bread out of the oven.", "takes", 4],
+  ["The bread smells delicious!", "smell", 4], ["Could you open the window, please?", "opens", 0], ["Did you bring the milk?", "brought", 0]
+];
+var RULES = ["Welcome to Snowberry, a little village in the mountains.", "Last winter, the snow was very heavy, and everyone left the village.", "Now it's spring. Help the villagers bring Snowberry back to life!", "Tap the glowing objects to get new things. Each tap uses one lightning bolt.", "Drag two things that match onto each other. They turn into something better!", "Listen to the villagers and bring them what they ask for.", "Use your coins to repair the village.", "When you run out of energy, say some sentences aloud to get more.", "Listen, build the sentence, then say it aloud!", "Ready? Let's go!"];
+var TUT = ["cine:before", "cine:storm", "cine:spring", "gen", "drag", "orders", "repair", "energy", null, null];
+var INTRO = [["R", "Oh, hello! You must be Sophia. I'm Rosa, the baker."], ["R", "This is my bakery. Last winter, a terrible storm hit Snowberry."], ["R", "The snow broke the roof, and the wind blew the sign away."], ["R", "Everyone left, and the village fell asleep."], ["R", "But now the snow has melted. Will you help me open the bakery again?"]];
+var ROSA_GO = ["R", "Wonderful! I'm going down to the valley to get flour and milk. Leo will help you."];
+var ROSA_BACK = ["R", "I'm back! Oh, look! There's light in my bakery!"];
+var INTRO2 = [ROSA_GO, ["L", "Hi, I'm Leo, the carpenter. I can fix almost anything!"], ["L", "But I need the right tools. Can you find them for me?"]];
+
+var N = 7; /* grille 7 × 7 */
+var GENS = { "6,0": "bread", "6,2": "berry", "6,4": "dairy", "6,6": "tools" };
+var ROCKS = ["0,4", "0,5", "0,6", "1,5", "1,6", "2,6"];
+var EMAX = 60;
+
+/* ---------- état ---------- */
+var S;
+function fresh() {
+  var g = {}; var k;
+  for (k in GENS) g[k] = { gen: GENS[k] };
+  ROCKS.forEach(function (r) { g[r] = { rock: 1 }; });
+  g["0,0"] = { c: "bread", l: 1, snow: 1 }; g["1,1"] = { c: "berry", l: 0, snow: 1 }; g["2,3"] = { c: "dairy", l: 0, snow: 1 }; g["0,2"] = { c: "tools", l: 1, snow: 1 }; g["3,5"] = { c: "bread", l: 2, snow: 1 };
+  g["5,0"] = { c: "bread", l: 0 }; g["5,2"] = { c: "berry", l: 0 }; g["5,4"] = { c: "dairy", l: 0 }; g["5,6"] = { c: "tools", l: 0 };
+  return { v: 1, grid: g, energy: EMAX, eTime: Date.now(), coins: 0, gems: 0, xp: 0, lvl: 1, st: 0, intro: 0, rulesSeen: 0, orders: [], met: {}, seen: {}, deco: [], done: 0, day: "" };
+}
+function save() { try { localStorage.setItem("snowberry_v1", JSON.stringify(S)); } catch (e) {} }
+function load() { try { var t = JSON.parse(localStorage.getItem("snowberry_v1")); if (t && t.v === 1) { if (!t.deco) t.deco = []; if (!t.done) t.done = 0; var seenW = {}; t.orders = (t.orders || []).filter(function (o) { if (seenW[o.w]) return false; seenW[o.w] = 1; return true; }); return t; } } catch (e) {} return null; }
+
+/* ---------- interface de base ---------- */
+function ic(k, cls) { return '<img class="' + (cls || "ic") + '" src="' + IMG["ic_" + k] + '" alt="">'; }
+function speakGain() { return 10 + 2 * (S.lvl - 1); }
+function toast(t) { var d = $("toast"); d.textContent = t; d.className = "on"; clearTimeout(toast.t); toast.t = setTimeout(function () { d.className = ""; }, 1800); }
+function hud() {
+  regen();
+  $("en").textContent = S.energy; $("co").textContent = S.coins; $("ge").textContent = S.gems; $("lv").textContent = S.lvl;
+  $("ebtn").textContent = "Speak +" + speakGain();
+  $("xpb").style.width = Math.min(100, 100 * S.xp / (40 * S.lvl)) + "%";
+  var r = REP[S.st];
+  var b = $("repair");
+  if (!r) { b.innerHTML = "<b>The bakery is open!</b><span>More places soon on the map</span>"; b.className = "done"; return; }
+  var ok = S.coins >= r.cost;
+  b.innerHTML = ok ? "<b>🔨 Repair: " + r.n + "!</b><span>Tap here · " + ic("coin") + " " + r.cost + " coins</span>" : "<b>Next: " + r.n + "</b><span>" + ic("coin") + " " + r.cost + " coins</span>";
+  var was = b.className === "ready"; b.className = ok ? "ready" : "";
+  if (ok && !was) setTimeout(function () { repHint(true); }, 1600);   /* dès qu'on a assez de pièces */
+}
+/* assez de pièces pour réparer : on montre clairement le bouton (anneau, main, bulle) et Tari le rappelle */
+function repHint(force) {
+  var r = REP[S.st], b = $("repair"), T = $("tut");
+  if (!r || !T || S.coins < r.cost || S.intro < 3 || overlayOpen()) return;
+  if (!force && Date.now() - (repHint.last || 0) < 25000) return;
+  repHint.last = Date.now(); repClear();
+  var q = b.getBoundingClientRect();
+  var ring = el("div", "tring soft"); ring.style.left = (q.left - 6) + "px"; ring.style.top = (q.top - 6) + "px"; ring.style.width = (q.width + 12) + "px"; ring.style.height = (q.height + 12) + "px";
+  var side = q.right + 60 < window.innerWidth;
+  var hand = el("div", side ? "thand rhint" : "thand", side ? "👈" : "👆");
+  if (side) { hand.style.left = (q.right + 6) + "px"; hand.style.top = (q.top + q.height / 2 - 26) + "px"; } else { hand.style.left = (q.left + q.width / 2 - 23) + "px"; hand.style.top = (q.bottom + 6) + "px"; }
+  var tip = el("div", "rtip", "You have enough coins! Tap here to repair.");
+  T.appendChild(ring); T.appendChild(hand); T.appendChild(tip);
+  var tw = tip.offsetWidth; tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, q.left + q.width / 2 - tw / 2)) + "px"; tip.style.top = (q.top - tip.offsetHeight - 14) + "px";
+  repHint.els = [ring, hand, tip];
+  if (!SND.busy() && Date.now() - (repHint.vl || 0) > 50000) { repHint.vl = Date.now(); vo("N", "Use your coins to repair the village."); }
+  clearTimeout(repHint.t); repHint.t = setTimeout(repClear, 7000);
+}
+function repClear() { (repHint.els || []).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); repHint.els = null; }
+function regen() {
+  var now = Date.now();
+  if (S.energy >= EMAX) { S.eTime = now; return; }
+  var add = Math.floor((now - S.eTime) / 60000);
+  if (add > 0) { S.energy = Math.min(EMAX, S.energy + add); S.eTime += add * 60000; }
+}
+function scene() { $("scene").style.backgroundImage = "url(" + IMG["st" + S.st] + ")"; }
+function gainXP(n) {
+  S.xp += n;
+  while (S.xp >= 40 * S.lvl) { S.xp -= 40 * S.lvl; S.lvl++; S.energy = Math.max(S.energy, EMAX); toast("Your energy is full. A present for you!"); drop({ gift: 1 }); sfx("levelup", 1, .2); banner("Level " + S.lvl + "!"); later(function () { burst(window.innerWidth / 2, 40, "confetti", 50); }, 200); }
+}
+
+/* ---------- vue d'ensemble du village (séquence d'ouverture, fin de chapitre) ---------- */
+var MAPW = 2752, MAPH = 1536, BAKERY = [.436, .488];
+var CABLES = {
+  c1: [[1500, -171], [1420, -99], [1360, -46], [1320, -10], [1280, 27], [1240, 64], [1200, 102], [1160, 140], [1120, 179], [1080, 219], [1040, 258], [1000, 299], [960, 340], [920, 381], [880, 422], [840, 464], [800, 505], [760, 547], [720, 589], [680, 631], [640, 673], [600, 715], [560, 757], [500, 820], [455, 866]],
+  c2: [[1500, -123], [1420, -49], [1360, 6], [1320, 43], [1280, 80], [1240, 118], [1200, 157], [1160, 196], [1120, 236], [1080, 276], [1040, 317], [1000, 358], [960, 400], [920, 442], [880, 485], [840, 528], [800, 572], [760, 615], [720, 660], [680, 704], [640, 749], [600, 794], [560, 840], [500, 900], [460, 940]]
+};
+var CAB = { ax: 40.4, ay: 17.5, w: 82, h: 150, y0: 107, bar: -31 };
+var CN = { box: null, zoom: null, layers: [], cabs: [], raf: 0, t0: 0, snow: null, step: null };
+function cineBox() {
+  if (CN.box) return CN.box;
+  var b = el("div", "cine"); var z = el("div", "cz"); b.appendChild(z);
+  for (var i = 0; i < 2; i++) { var L = el("div", "cl"); z.appendChild(L); CN.layers.push(L); }
+  var cz = el("div", "ccab"); z.appendChild(cz);
+  /* ordre de profondeur : cabine du fond (câble c1), puis câble avant + pylônes, puis cabine du premier plan (câble c2) */
+  /* chaque cabine = la caisse (verticale) + la barre de poulies, tournée pour suivre la pente du câble */
+  function cabin(c, dir, ph, far) {
+    var im = document.createElement("img"); im.src = IMG.cab_body; im.className = "cabin"; cz.appendChild(im);
+    var tp = document.createElement("img"); tp.src = IMG.cab_top; tp.className = "cabin"; cz.appendChild(tp);
+    CN.cabs.push({ el: im, top: tp, cable: c, dir: dir, ph: ph, far: far });
+  }
+  cabin("c1", -1, .5, .94);
+  var fr = document.createElement("img"); fr.src = IMG.cab_front; fr.className = "cabin"; cz.appendChild(fr); CN.front = fr;
+  cabin("c2", 1, 0, 1);
+  /* la gare passe devant la cabine du premier plan : elle entre vraiment dans la maison */
+  var hs = document.createElement("img"); hs.src = IMG.cab_house; hs.className = "cabin"; cz.appendChild(hs); CN.house = hs;
+  var sn = el("div", "csnow"); z.appendChild(sn); CN.snow = sn;
+  var mi = el("div", "cmist"); mi.appendChild(el("i")); mi.appendChild(el("i")); mi.appendChild(el("i")); sn.appendChild(mi); CN.mist = mi;
+  var cv = document.createElement("canvas"); cv.className = "csnowc"; sn.appendChild(cv); CN.cv = cv; CN.parts = [];
+  for (var j = 0; j < 950; j++) CN.parts.push({ x: Math.random() * 1.25 - .05, y: Math.random(), z: Math.pow(Math.random(), 1.7), r: Math.random() });
+  var gs = el("div", "cgusts"); sn.appendChild(gs); CN.gusts = gs;
+  for (var q = 0; q < 3; q++) { var gu = el("b", "gust"); gu.style.top = (q * 30 - 10) + "%"; gu.style.animationDelay = (-q * 1.7) + "s"; gs.appendChild(gu); }
+  document.body.appendChild(b); CN.box = b; CN.zoom = z;   /* plein écran : la grille n'apparaît qu'après la narration */
+  return b;
+}
+var CNcur = 0;
+function cineImg(key, ms) {
+  var a = CN.layers[CNcur], b = CN.layers[1 - CNcur];
+  b.style.transition = "none"; b.style.opacity = 0; b.style.backgroundImage = "url(" + IMG[key] + ")";
+  void b.offsetWidth; b.style.transition = "opacity " + (ms || 1200) + "ms cubic-bezier(.45,0,.55,1)"; b.style.opacity = 1;
+  a.style.transition = "opacity " + (ms || 1200) + "ms cubic-bezier(.45,0,.55,1)"; a.style.opacity = 0; CNcur = 1 - CNcur;
+}
+function along(pts, u) {
+  var n = pts.length - 1, f = Math.max(0, Math.min(.9999, u)) * n, i = Math.floor(f), r = f - i;
+  return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * r, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * r];
+}
+function cabLoop(ts) {
+  if (!CN.box) return;
+  var sc = CN.box, Ws = sc.clientWidth, Hs = sc.clientHeight, k = Math.max(Ws / MAPW, Hs / MAPH), ox = (Ws - MAPW * k) / 2, oy = (Hs - MAPH * k) / 2;
+  var T = (ts - CN.t0) / 1000;
+  CN.cabs.forEach(function (c) {
+    var u = ((T / 22 + c.ph) % 1); if (c.dir < 0) u = 1 - u;
+    /* taille : plus petite en entrant dans la gare (en bas) et en s'éloignant vers la montagne (en haut) */
+    var p = along(CABLES[c.cable], u), f = u > .55 ? 1 - (u - .55) / .45 * .42 : .68 + (u / .55) * .32, sz = f * c.far, op = 1;
+    var e = c.el.style; e.width = (CAB.w * sz * k) + "px"; e.left = (ox + (p[0] - CAB.ax * sz) * k) + "px"; e.top = (oy + (p[1] - CAB.ay * sz) * k) + "px"; e.opacity = op;
+    var p2 = along(CABLES[c.cable], Math.max(0, u - .01)), p3 = along(CABLES[c.cable], Math.min(.9999, u + .01));
+    var ang = Math.atan2(p2[1] - p3[1], p2[0] - p3[0]) * 180 / Math.PI;   /* pente locale du câble (vers le haut à droite) */
+    var t = c.top.style; t.width = e.width; t.left = e.left; t.top = e.top; t.opacity = op;
+    t.transformOrigin = (CAB.ax * sz * k) + "px " + (CAB.ay * sz * k) + "px"; t.transform = "rotate(" + (ang - CAB.bar).toFixed(2) + "deg)";
+  });
+  if (CN.front) { var fs = CN.front.style; fs.left = (ox + 240 * k) + "px"; fs.top = oy + "px"; fs.width = (1180 * k) + "px"; }
+  if (CN.house) { var hs = CN.house.style; hs.left = (ox + 240 * k) + "px"; hs.top = (oy + 739.65 * k) + "px"; hs.width = (481.63 * k) + "px"; }
+  CN.raf = requestAnimationFrame(cabLoop);
+}
+/* neige dessinée : blizzard (traînées poussées par le vent, rafales) ou neige calme */
+/* flocons doux (pas de bords nets) : une petite image floue réutilisée à toutes les tailles */
+var FLAKE = null;
+function flakeSprite() {
+  if (FLAKE) return FLAKE;
+  var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d");
+  var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.35, "rgba(255,255,255,.85)"); gr.addColorStop(.7, "rgba(255,255,255,.25)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); FLAKE = c; return c;
+}
+/* tempête -> neige -> printemps : tout glisse en douceur (S = intensité de neige, H = force de la tempête) */
+function snowLoop(ts) {
+  if (!CN.box || !CN.cv) return;
+  var cv = CN.cv, sc = CN.box, W = sc.clientWidth, H = sc.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  var t = ts / 1000, dt = Math.min(.05, (ts - (CN.sl || ts)) / 1000); CN.sl = ts;
+  var tgtS = CN.snowT || 0, tgtH = CN.stormT || 0;
+  CN.sS = (CN.sS || 0) + (tgtS - (CN.sS || 0)) * Math.min(1, dt / 2.6);
+  CN.sH = (CN.sH || 0) + (tgtH - (CN.sH || 0)) * Math.min(1, dt / 2.8);
+  var S = CN.sS, Hh = CN.sH, k = H / 900;
+  if (CN.mist) CN.mist.style.opacity = (.22 * S + .6 * Hh).toFixed(3);
+  if (CN.gusts) CN.gusts.style.opacity = Hh.toFixed(3);
+  CN.box.style.transform = Hh > .02 ? "translate(" + (Math.sin(t * 23) * 1.6 * Hh).toFixed(2) + "px," + (Math.cos(t * 19) * 1.1 * Hh).toFixed(2) + "px)" : "";
+  if (S < .01) { CN.sraf = requestAnimationFrame(snowLoop); return; }
+  var gust = 1 + .8 * Hh * Math.max(0, Math.sin(t * .9) * Math.sin(t * 2.3 + 1)), sp = flakeSprite();
+  for (var i = 0; i < CN.parts.length; i++) {
+    var p = CN.parts[i], z = p.z;    /* 0 = loin : petit, lent, pâle ; 1 = près : gros, rapide, flou */
+    var cvx = -(.02 + .06 * z) + .05 * Math.sin(t * .8 + p.r * 9) * z, cvy = .035 + .17 * z;
+    var svx = -(.18 + 1.25 * z) * gust, svy = .22 + .75 * z;
+    var vx = cvx + (svx - cvx) * Hh, vy = cvy + (svy - cvy) * Hh;
+    p.x += vx * dt; p.y += vy * dt;
+    if (p.x < -.1) p.x += 1.25; if (p.x > 1.15) p.x -= 1.25;
+    if (p.y > 1.05) { p.y -= 1.1; p.x = Math.random() * 1.25 - .05; }
+    var X = p.x * W, Y = p.y * H, d = (3.6 + 17 * z * z) * k * (z > .85 ? 1.6 : 1);
+    var a = (.6 + .4 * z) * (z > .85 ? .6 : 1) * Math.min(1, S * 1.4);
+    c.globalAlpha = a;
+    if (Hh > .4 && z > .7) {   /* en pleine tempête, les flocons proches s'étirent dans le vent */
+      var ang = Math.atan2(vy * H, vx * W), st = 1 + 2.6 * (Hh - .4) * z;
+      c.save(); c.translate(X, Y); c.rotate(ang); c.drawImage(sp, -d * st / 2, -d / 2, d * st, d); c.restore();
+    } else c.drawImage(sp, X - d / 2, Y - d / 2, d, d);
+  }
+  c.globalAlpha = 1;
+  if (Hh > .01) { c.fillStyle = "rgba(235,242,250," + ((.05 + .12 * (gust - 1)) * Hh).toFixed(3) + ")"; c.fillRect(0, 0, W, H); }
+  CN.sraf = requestAnimationFrame(snowLoop);
+}
+function cine(step) {
+  if (step === CN.step) return; var prev = CN.step; CN.step = step;
+  if (step === "zoom" || step === "close") {
+    if (!CN.box) return;
+    var box = CN.box, z = CN.zoom;
+    if (step === "zoom") { z.style.transformOrigin = (BAKERY[0] * 100) + "% " + (BAKERY[1] * 100) + "%"; z.style.transition = "transform 2.2s cubic-bezier(.5,0,.6,1)"; z.style.transform = "scale(3.2)"; }
+    setTimeout(function () { box.style.transition = "opacity .9s"; box.style.opacity = 0; }, step === "zoom" ? 1500 : 0);
+    SND.loop("storm", 0, 2); SND.loop("cue_before", 0, 2); SND.loop("cue_winter", 0, 2); SND.loop("birds", .45, 3);   /* « Waking the Valley » continue jusqu'à la fin des explications */
+    setTimeout(function () { cancelAnimationFrame(CN.raf); cancelAnimationFrame(CN.sraf); if (box.parentNode) box.parentNode.removeChild(box); CN.box = null; CN.layers = []; CN.cabs = []; CN.step = null; }, step === "zoom" ? 2500 : 1000);
+    return;
+  }
+  var first = !CN.box; cineBox();
+  var z2 = CN.zoom, cabs = CN.box.querySelector(".ccab");
+  if (first) { cancelAnimationFrame(CN.sraf); CN.sraf = requestAnimationFrame(snowLoop); }
+  if (step === "storm") { CN.snowT = 1; CN.stormT = 1; } else if (step === "before" || step === "ch1") { CN.snowT = 0; CN.stormT = 0; }
+  if (first) { CN.box.style.opacity = 0; void CN.box.offsetWidth; CN.box.style.transition = "opacity .8s"; CN.box.style.opacity = 1; }
+  CN.snow.className = "csnow on"; cabs.style.opacity = 0;
+  var intro = !SND.started();   /* à la première ouverture seulement : musiques d'intro (si fournies) */
+  function cue(c) { ["before", "winter", "spring"].forEach(function (k) { SND.loop("cue_" + k, intro && k === c ? .9 : 0, 1.8); }); }
+  if (step === "before") { cue("before"); SND.loop("storm", 0, 1); SND.loop("birds", 0, 1); }
+  else if (step === "storm") { cue("winter"); SND.loop("storm", intro ? 1 : .45, 2); }
+  else if (step === "spring") { cue("spring"); SND.loop("storm", 0, 3.5); SND.loop("birds", .9, 5); }   /* chants d'oiseaux du printemps */
+  if (step === "before") {
+    cineImg("m_before", first ? 10 : 2500); cabs.style.opacity = 1;
+    CN.t0 = performance.now(); cancelAnimationFrame(CN.raf); CN.raf = requestAnimationFrame(cabLoop);
+    z2.style.transformOrigin = "50% 60%"; z2.style.transition = "none"; z2.style.transform = "scale(1)"; void z2.offsetWidth;
+    z2.style.transition = "transform 9s ease-out"; z2.style.transform = "scale(1.06)";
+  } else if (step === "storm") {
+    cancelAnimationFrame(CN.raf); cineImg("m_storm", 3000); CN.snow.className = "csnow on";
+    clearTimeout(cine.t); cine.t = setTimeout(function () { if (CN.step === "storm") { cineImg("m_snow", 9000); CN.stormT = 0; CN.snowT = .8; SND.loop("storm", SND.started() ? .15 : .3, 4); } }, 6500);
+  } else if (step === "spring") {
+    cancelAnimationFrame(CN.raf); clearTimeout(cine.t); cineImg("m_spring", 6000); CN.snowT = 0; CN.stormT = 0;
+  } else if (step === "ch1") {
+    cancelAnimationFrame(CN.raf); cineImg("m_ch1", 10);
+    z2.style.transformOrigin = (BAKERY[0] * 100) + "% " + (BAKERY[1] * 100) + "%"; z2.style.transition = "none"; z2.style.transform = "scale(3.2)"; void z2.offsetWidth;
+    z2.style.transition = "transform 3.5s cubic-bezier(.3,0,.3,1)"; z2.style.transform = "scale(1)";
+  }
+}
+
+/* ---------- personnages en pied devant la boulangerie ---------- */
+/* x : position du centre (fraction de la largeur), h : taille relative (Leo = 1), side : bulle à droite (1) ou à gauche (-1) */
+var SPOT = { R: { x: .16, h: .93, side: 1 }, L: { x: .86, h: 1, side: -1 }, A: { x: .17, h: .96, side: 1 }, B: { x: .83, h: 1.02, side: -1 }, M: { x: .16, h: .95, side: 1 } };
+var ACT = { w: null, node: null, bub: null, hideT: 0, talkT: 0 };
+function actor(w, text, sad, ms, after) {
+  var st = $("stage"); if (!st || !SPOT[w]) return;
+  clearTimeout(ACT.hideT); clearTimeout(ACT.talkT);
+  var sc = $("scene"), W = sc.clientWidth, H = sc.clientHeight, sp = SPOT[w];
+  var img = IMG["a_" + w + (sad ? "h" : "")] || IMG["a_" + w];
+  if (ACT.w !== w || !ACT.node) {
+    if (ACT.node) { var old = ACT.node, ob = ACT.bub; old.className = "actor out"; if (ob) ob.className = "abub out"; setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); if (ob && ob.parentNode) ob.parentNode.removeChild(ob); }, 450); }
+    var n = el("div", "actor"); n.style.backgroundImage = "url(" + img + ")";
+    var ah = H * .52 * sp.h, aw = ah * actorRatio(w);
+    n.style.height = ah + "px"; n.style.width = aw + "px"; n.style.left = (W * sp.x - aw / 2) + "px"; n.style.bottom = (H * .035) + "px";
+    st.appendChild(n); ACT.node = n; ACT.w = w; ACT.bub = null;
+    later(function () { n.className = "actor in"; }, 30);
+  } else ACT.node.style.backgroundImage = "url(" + img + ")";
+  var nd = ACT.node, aw2 = nd.offsetWidth, ah2 = nd.offsetHeight, ax = nd.offsetLeft;
+  if (ACT.bub && ACT.bub.parentNode) ACT.bub.parentNode.removeChild(ACT.bub);
+  var b = el("div", "abub"); b.appendChild(el("b", null, WHO[w].name)); b.appendChild(el("p", null, text));
+  var fs = Math.max(14, Math.min(24, Math.round(W * .021))); b.style.fontSize = fs + "px";
+  var bw = Math.min(W * .5, Math.max(W * .3, text.length * fs * .42)); b.style.width = bw + "px";
+  var headY = H - H * .035 - ah2 * .86;
+  if (sp.side > 0) { b.style.left = (ax + aw2 * .72) + "px"; b.className = "abub r"; } else { b.style.left = (ax + aw2 * .28 - bw) + "px"; b.className = "abub l"; }
+  b.style.bottom = (H - headY) + "px";
+  st.appendChild(b); ACT.bub = b;
+  later(function () { b.className += " in"; }, 120);
+  nd.className = "actor in talk";
+  var spoke = vo(w, text, function () {
+    if (ACT.node === nd) nd.className = "actor in";
+    if (ms && ACT.node === nd) { clearTimeout(ACT.hideT); ACT.hideT = setTimeout(actorHide, 1800); }   /* on laisse le temps de finir de lire */
+    if (after) setTimeout(after, 500);
+  });
+  if (!spoke) {
+    var readT = Math.max(ms || 0, 1500 + text.length * 70);   /* sans voix : assez de temps pour lire toute la phrase */
+    ACT.talkT = setTimeout(function () { if (ACT.node === nd) nd.className = "actor in"; }, Math.min(4000, 400 + text.length * 55));
+    if (ms) ACT.hideT = setTimeout(actorHide, readT);
+    if (after) setTimeout(after, readT - 800);
+  } else if (ms) ACT.hideT = setTimeout(actorHide, 14000);
+}
+var RATIO = {};
+function actorRatio(w) {
+  if (RATIO[w]) return RATIO[w];
+  var im = new Image(); im.src = IMG["a_" + w]; RATIO[w] = im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : .35;
+  if (!im.naturalWidth) { RATIO[w] = 0; return .35; }
+  return RATIO[w];
+}
+function actorHide() {
+  clearTimeout(ACT.hideT); var n = ACT.node, b = ACT.bub; ACT.node = ACT.bub = null; ACT.w = null;
+  if (n) n.className = "actor out"; if (b) b.className += " out";
+  setTimeout(function () { if (n && n.parentNode) n.parentNode.removeChild(n); if (b && b.parentNode) b.parentNode.removeChild(b); }, 450);
+}
+
+/* ---------- grille ---------- */
+function label(c, l) { return CH[c].it[l].replace(/^(an?|a) /, ""); }
+function tileEl(o) {
+  var t = el("div", "tile");
+  t.style.backgroundColor = CH[o.c].col;
+  var im = el("div", "timg"); im.style.backgroundImage = "url(" + IMG["i_" + o.c + o.l] + ")"; t.appendChild(im);
+  return t;
+}
+function pic(k, cls) { var d = el("div", cls || "timg"); d.style.backgroundImage = "url(" + IMG[k] + ")"; return d; }
+function info(o) {
+  var b = $("info"); if (!b) return;
+  if (!o) { b.innerHTML = "&nbsp;"; return; }
+  if (o.c != null) b.textContent = CH[o.c].it[o.l] + "  ·  level " + (o.l + 1) + " of " + CH[o.c].it.length;
+  else if (o.gen) b.textContent = CH[o.gen].gen + "  ·  tap it to get " + CH[o.gen].it[0];
+  else if (o.gift) b.textContent = "A present! Tap it to open it.";
+  else if (o.chest) b.textContent = "A riddle chest! Tap it and solve the riddle.";
+}
+function drop(o) {
+  if (!S) return;
+  var e = empties("3,3"); if (!e.length) { if (o.gift) { S.energy += 10; } return; }
+  S.grid[e[0]] = o; setTimeout(function () { draw(); pop(e[0]); }, 50);
+}
+function sizeBoard() {
+  var sd = $("side"), b = $("board"); var w = sd.clientWidth - 16, h = sd.clientHeight - 16 - $("info").offsetHeight - 6; var s = Math.max(200, Math.min(w, h));
+  b.style.width = s + "px"; b.style.height = s + "px"; $("info").style.width = s + "px";
+}
+function draw() {
+  var B = $("board"); B.innerHTML = "";
+  for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+    var k = r + "," + c, cell = el("div", "cell"); cell.dataset.k = k;
+    var o = S.grid[k];
+    if (o && o.rock) { cell.className += " rock"; cell.appendChild(pic("ic_rock", "rk")); }
+    else if (o && o.gen) { var g = el("div", "gen"); g.appendChild(pic("g_" + o.gen)); cell.appendChild(g); cell.className += " hasgen"; }
+    else if (o && o.gift) { var gf = el("div", "tile bonus"); gf.appendChild(pic("ic_gift")); cell.appendChild(gf); cell.className += " hasit"; }
+    else if (o && o.chest) { var cs = el("div", "tile bonus"); cs.appendChild(pic("ic_chest")); cell.appendChild(cs); cell.className += " hasit"; }
+    else if (o) { var t = tileEl(o); if (o.snow) { t.className += " snowy"; t.appendChild(pic("ic_snow", "snowcap")); } cell.appendChild(t); cell.className += " hasit"; }
+    B.appendChild(cell);
+  }
+  hud(); save();
+}
+function empties(fromK) {
+  var p = fromK.split(",").map(Number), res = [];
+  for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) { var k = r + "," + c; if (!S.grid[k]) res.push([Math.abs(r - p[0]) + Math.abs(c - p[1]), k]); }
+  res.sort(function (a, b) { return a[0] - b[0]; });
+  return res.map(function (x) { return x[1]; });
+}
+function tapGen(k) {
+  if (S.energy <= 0) { openEnergy(); return; }
+  var e = empties(k); if (!e.length) { sfx("bonk", .7); toast("The board is full! Merge or deliver something."); return; }
+  S.energy--; if (S.energy === EMAX - 1) S.eTime = Date.now();
+  var g = S.grid[k].gen;
+  S.grid[e[0]] = { c: g, l: 0 };
+  sfx("gen", .9);
+  var fromCell = document.querySelector('[data-k="' + k + '"]');
+  discover(g, 0, e[0], 320); draw();
+  var toCell = document.querySelector('[data-k="' + e[0] + '"]'), nt = toCell && toCell.querySelector(".tile");
+  if (fromCell && nt) {
+    var a = rectOf(fromCell), b = rectOf(toCell), gh = nt.cloneNode(true); nt.style.opacity = 0;
+    gh.className += " ghost flyt"; gh.style.width = b.w - 6 + "px"; gh.style.height = b.h - 6 + "px";
+    gh.style.left = (a.x - b.w / 2 + 3) + "px"; gh.style.top = (a.y - b.h / 2 + 3) + "px"; document.body.appendChild(gh);
+    later(function () { gh.style.transform = "translate(" + (b.x - a.x) + "px," + (b.y - a.y) + "px) scale(1)"; });
+    setTimeout(function () { if (gh.parentNode) gh.parentNode.removeChild(gh); nt.style.opacity = ""; pop(e[0]); }, 300);
+  }
+  var gc = document.querySelector('[data-k="' + k + '"] .gen'); if (gc) { gc.className = "gen tapped"; }
+}
+function pop(k) { var c = document.querySelector('[data-k="' + k + '"] .tile'); if (c) { c.className += " pop"; } }
+function discover(c, l, k, delay) {
+  var id = c + l; if (S.seen[id]) return; S.seen[id] = 1;
+  if (S.intro >= 3) setTimeout(function () { newPop(c, l, k); }, delay || 0);
+}
+function newPop(c, l, k) {
+  var cell = document.querySelector('[data-k="' + k + '"]'), L = $("fx"); if (!cell || !L) return;
+  var r = rectOf(cell), W = window.innerWidth;
+  var p = el("div", "npop"); var rib = el("div", "nrib", "NEW!"); p.appendChild(rib);
+  p.appendChild(pic("i_" + c + l, "nimg")); p.appendChild(el("div", "ntx", CH[c].it[l]));
+  L.appendChild(p);
+  var pw = p.offsetWidth, ph = p.offsetHeight, above = r.y - r.h / 2 - ph - 14 > 6;
+  var x = Math.max(8, Math.min(W - pw - 8, r.x - pw / 2)), y = above ? r.y - r.h / 2 - ph - 12 : r.y + r.h / 2 + 12;
+  p.style.left = x + "px"; p.style.top = y + "px";
+  var tail = el("div", above ? "ntail" : "ntail up"); tail.style.left = Math.max(14, Math.min(pw - 14, r.x - x)) + "px"; p.appendChild(tail);
+  p.style.transformOrigin = (r.x - x) + "px " + (above ? "100%" : "0%");
+  sfx("discover", .75);
+  setTimeout(function () { if (!SND.busy()) vo("S", CH[c].it[l]); }, 450);
+  later(function () { p.className = "npop on"; burst(r.x, r.y, "spark", 14); ring(r.x, r.y); }, 30);
+  setTimeout(function () { p.className = "npop on off"; }, 2600);
+  setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 3200);
+}
+function moveOrMerge(a, b) {
+  if (a === b) return;
+  var A = S.grid[a], Bo = S.grid[b];
+  if (!Bo) { S.grid[b] = A; delete S.grid[a]; sfx("drop", .7); draw(); return; }
+  if (Bo.rock || Bo.gen || Bo.gift || Bo.chest) return;
+  if (Bo.c === A.c && Bo.l === A.l && A.l < CH[A.c].it.length - 1) {
+    var wasSnow = Bo.snow;
+    delete S.grid[a]; S.grid[b] = { c: A.c, l: A.l + 1 };
+    sfx("merge" + Math.min(5, A.l + 1), .6);
+    var bc = document.querySelector('[data-k="' + b + '"]');
+    if (bc) { var rr = rectOf(bc); later(function () { burst(rr.x, rr.y, "spark", 12); ring(rr.x, rr.y); if (wasSnow) { burst(rr.x, rr.y, "snow", 16); } }, 20); }
+    if (wasSnow) sfx("snow", .8, .05);
+    if (Math.random() < 0.08 + 0.02 * S.lvl) { S.energy += 2 + S.lvl; toast("Bonus: +" + (2 + S.lvl) + " energy!"); sfx("bonus", .8, .25); if (bc) fly(IMG.ic_bolt, bc, $("i_en").parentNode, 3); }
+    gainXP(1); discover(A.c, A.l + 1, b, 250); draw(); pop(b); return;
+  }
+  if (Bo.snow) { sfx("bonk", .6); return; }
+  S.grid[b] = A; S.grid[a] = Bo; sfx("drop", .7); draw();
+}
+
+/* ---------- glisser ---------- */
+var drag = null;
+function onDown(ev) {
+  SND.init();
+  var cell = ev.target.closest ? ev.target.closest(".cell") : null; if (!cell) return;
+  var k = cell.dataset.k, o = S.grid[k]; if (!o) return;
+  info(o);
+  if (o.gen) { tapGen(k); return; }
+  if (o.gift) { openGift(k); return; }
+  if (o.chest) { openRiddle(k); return; }
+  if (o.rock || o.snow) { sfx("bonk", .7); toast(o.rock ? "This rock will go when you repair the roof." : "Bring the same thing here to free it!"); return; }
+  ev.preventDefault(); sfx("pick", .8);
+  var t = cell.querySelector(".tile"), r = t.getBoundingClientRect();
+  var gh = t.cloneNode(true); gh.className += " ghost"; gh.style.width = r.width + "px"; gh.style.height = r.height + "px";
+  document.body.appendChild(gh); t.style.opacity = .3;
+  drag = { k: k, gh: gh, t: t, dx: ev.clientX - r.left, dy: ev.clientY - r.top, x0: ev.clientX, y0: ev.clientY };
+  mv(ev);
+}
+function mv(ev) { if (!drag) return; drag.gh.style.left = (ev.clientX - drag.dx) + "px"; drag.gh.style.top = (ev.clientY - drag.dy) + "px"; }
+function onUp(ev) {
+  if (!drag) return;
+  var d = drag; drag = null; d.gh.remove(); d.t.style.opacity = "";
+  var under = document.elementFromPoint(ev.clientX, ev.clientY);
+  var oc = under && under.closest ? under.closest(".order") : null;
+  if (oc) { deliver(d.k, +oc.dataset.i); return; }
+  var cell = under && under.closest ? under.closest(".cell") : null;
+  if (cell) { moveOrMerge(d.k, cell.dataset.k); var nk = S.grid[cell.dataset.k]; if (nk && nk.c != null) info(nk); }
+}
+
+/* ---------- commandes ---------- */
+function face(w, sad) {
+  var p = el("div", "pt");
+  if (w === "N") { p.textContent = "❄"; p.style.background = "#5577aa"; return p; }
+  p.style.backgroundImage = "url(" + IMG["h" + w + (sad ? "h" : "")] + ")"; p.style.backgroundColor = WHO[w].col;
+  return p;
+}
+function present() { var r = []; for (var w in WHO) if (S.st >= WHO[w].from && S.st >= (WHO[w].ord || 0) && (WHO[w].from === 0 || S.met[w])) r.push(w); return r; }
+function newOrder() {
+  /* qui peut demander quoi : avant que le toit soit réparé (état 3), la boulangerie ne fonctionne pas,
+     donc personne ne demande à manger ; seulement les outils de Leo */
+  var used = S.orders.map(function (o) { return o.w; }), texts = S.orders.map(function (q) { return q.t; });
+  var onCards = []; S.orders.forEach(function (q) { q.need.forEach(function (n) { onCards.push(n.c + n.l); }); });
+  function allowed(w) { return WHO[w].orders.filter(function (x) { return texts.indexOf(x[0]) < 0 && (S.st >= 3 || x[1].every(function (it) { return it[0] === "tools"; })); }); }
+  var cand = present().filter(function (w) { return used.indexOf(w) < 0 && allowed(w).length; });
+  if (!cand.length) return null;
+  /* celui qui n'a rien demandé depuis le plus longtemps passe en premier (Rosa en priorité à son retour) */
+  S.lastAsk = S.lastAsk || {};
+  cand.sort(function (x, y) { return (S.lastAsk[x] || 0) - (S.lastAsk[y] || 0); });
+  var w = (S.lastAsk[cand[0]] || 0) === 0 ? cand[0] : (Math.random() < .7 ? cand[0] : pick(cand));
+  S.lastAsk[w] = Date.now();
+  /* jamais deux fois de suite la même chose : on écarte ses dernières demandes, les objets qu'il vient de recevoir,
+     ceux que les autres viennent de demander et ceux déjà affichés sur une autre carte ; on n'assouplit que si c'est impossible */
+  S.hist = S.hist || {}; S.ghist = S.ghist || [];
+  var h = S.hist[w] || [], pool = allowed(w);
+  function items(x) { return x[1].map(function (it) { return it[0] + it[1]; }); }
+  function hits(x, list) { return items(x).some(function (i) { return list.indexOf(i) >= 0; }); }
+  var mine2 = [].concat.apply([], h.slice(-2).map(function (q) { return q.i; })), mine1 = h.length ? h[h.length - 1].i : [];
+  var levels = [
+    function (x) { return !h.slice(-3).some(function (q) { return q.t === x[0]; }) && !hits(x, mine2) && !hits(x, S.ghist.slice(-2)) && !hits(x, onCards); },
+    function (x) { return !h.slice(-2).some(function (q) { return q.t === x[0]; }) && !hits(x, mine1) && !hits(x, onCards); },
+    function (x) { return !h.length || h[h.length - 1].t !== x[0]; },
+    function () { return true; }
+  ];
+  var fresh = [];
+  for (var lv = 0; lv < levels.length && !fresh.length; lv++) fresh = pool.filter(levels[lv]);
+  var o = pick(fresh);
+  h.push({ t: o[0], i: items(o) }); S.hist[w] = h.slice(-4);
+  S.ghist = S.ghist.concat(items(o)).slice(-4);
+  return { w: w, t: o[0], need: o[1].map(function (x) { return { c: x[0], l: x[1], ok: 0 }; }), err: 0 };
+}
+function fillOrders() { while (S.orders.length < 3) { var o = newOrder(); if (!o) break; S.orders.push(o); } }
+function drawOrders() {
+  var O = $("orders"); O.innerHTML = "";
+  S.orders.forEach(function (o, i) {
+    var w = WHO[o.w], d = el("div", "order"); d.dataset.i = i;
+    var pt = face(o.w, o.sad); d.appendChild(pt);
+    var nm = el("div", "nm", w.name); d.appendChild(nm);
+    var ch = el("div", "chips");
+    o.need.forEach(function (n) { var c = el("span", "chip" + (n.ok ? " ok" : ""), n.ok ? "✓" : "?"); if (o.err >= 3 && !n.ok) { c.textContent = ""; c.className += " hint"; c.style.backgroundImage = "url(" + IMG["i_" + n.c + n.l] + ")"; } ch.appendChild(c); });
+    d.appendChild(ch);
+    var ear = el("button", "ear", "👂"); ear.onclick = function () { say(i, o.t, 5000); }; d.appendChild(ear);
+    if (o.err >= 2) { var k = el("div", "keep", o.t); d.appendChild(k); }
+    O.appendChild(d);
+  });
+}
+function overlayOpen() { return ["dlg", "bld", "reveal", "pb"].some(function (id) { return $(id).className.indexOf("on") >= 0; }); }
+function say(i, t, ms, after, tries) {
+  var o = S.orders[i]; if (!o) return;
+  if ($("dlg").className.indexOf("on") >= 0) return;
+  if (SND.busy() && (tries || 0) < 30) { setTimeout(function () { if (S.orders[i] === o) say(i, t, ms, after, (tries || 0) + 1); }, 300); return; }
+  var cards = document.querySelectorAll(".order"), c = cards[i];
+  [].forEach.call(cards, function (q) { q.className = q.className.replace(" speaking", ""); });
+  if (c) { c.className += " speaking"; setTimeout(function () { c.className = c.className.replace(" speaking", ""); }, ms || 5000); }
+  actor(o.w, t, t === WRONG, (ms || 5000) + 600, after);
+  lastAct = Date.now();
+}
+/* le villageois redemande ce qu'il veut quand c'est utile : après une fenêtre, et si Sophia ne fait rien un moment */
+var lastAct = Date.now();
+function remind(delay) {
+  setTimeout(function () { if (!overlayOpen() && S.orders[0] && !SND.busy()) say(0, S.orders[0].t, 6000); }, delay || 900);
+}
+function deliver(k, i) {
+  var o = S.orders[i], it = S.grid[k]; if (!o || !it || o.done) return;
+  var need = o.need.filter(function (n) { return !n.ok && n.c === it.c && n.l === it.l; })[0];
+  if (!need) {
+    o.err++; o.sad = 1; drawOrders(); SND.stopVoice(); say(i, WRONG, 2900, function () { o.sad = 0; drawOrders(); say(i, o.t, 5000); }); sfx("wrong", .8);
+    var oc0 = document.querySelectorAll(".order")[i]; if (oc0) { oc0.className += " shake"; }
+    return;
+  }
+  need.ok = 1; delete S.grid[k]; draw(); sfx("ding", .8);
+  var ocd = document.querySelectorAll(".order")[i]; if (ocd) { var ro = rectOf(ocd); burst(ro.x, ro.y - 20, "spark", 10); }
+  if (o.need.every(function (n) { return n.ok; })) {
+    var coins = o.need.reduce(function (s, n) { return s + (n.l + 1) * 4; }, 0);
+    if (o.err === 1) coins = Math.ceil(coins * .75); else if (o.err >= 2) coins = Math.ceil(coins / 2);
+    var gem = o.err === 0 && Math.random() < .2;
+    S.coins += coins; if (gem) S.gems++; gainXP(10);
+    SND.stopVoice(); drawOrders();
+    say(i, pick(WHO[o.w].thanks), 2900, function () { S.orders.splice(i, 1); fillOrders(); drawOrders(); var j = S.orders.length - 1; if (S.orders[j]) say(j, S.orders[j].t, 5000); hud(); save(); });
+    var oce = document.querySelectorAll(".order")[i]; sfx("coins", .9, .15);
+    if (oce) { fly(IMG.ic_coin, oce, $("i_co").parentNode, Math.min(8, 3 + Math.floor(coins / 8))); if (gem) { sfx("gem", .9, .7); setTimeout(function () { fly(IMG.ic_gem, oce, $("i_ge").parentNode, 1); }, 500); } }
+    toast("+" + coins + " coins" + (gem ? "  +1 gem!" : ""));
+    S.done++; if (S.done % 3 === 0) setTimeout(function () { drop({ chest: 1 }); toast("A riddle chest appeared on the board!"); sfx("bonus", .7); }, 1700);
+    o.done = 1;
+  } else drawOrders();
+  hud(); save();
+}
+
+/* ---------- boîte de dialogue ---------- */
+function tutClear() {
+  var T = $("tut"); if (T) T.innerHTML = ""; clearInterval(tutClear.t); clearTimeout(tutClear.u);
+  var D = $("dlg"); D.className = D.className.replace(/ spot| top/g, "");
+}
+function tutShow(kind) {
+  tutClear(); var T = $("tut"), D = $("dlg"); if (!T || !kind) return;
+  var tgt = null, cells = [].slice.call(document.querySelectorAll("#board .cell"));
+  function cellOf(test) { for (var i = 0; i < cells.length; i++) { var o = S.grid[cells[i].dataset.k]; if (test(o, cells[i].dataset.k)) return cells[i]; } return null; }
+  if (kind === "scene") tgt = $("scenebox"); else if (kind === "orders") tgt = $("orders"); else if (kind === "repair") tgt = $("repair");
+  else if (kind === "energy") tgt = $("ebtn").parentNode;
+  else if (kind === "gen") tgt = cellOf(function (o) { return o && o.gen; });
+  var demoA = null, demoB = null;
+  if (kind === "drag") {
+    demoB = cellOf(function (o) { return o && o.c != null && !o.snow && o.l < CH[o.c].it.length - 1; });
+    if (demoB) { var p = demoB.dataset.k.split(",").map(Number);
+      [[-1, 0], [0, 1], [0, -1], [-1, 1], [-1, -1], [-2, 0]].some(function (d) { var k = (p[0] + d[0]) + "," + (p[1] + d[1]); if (p[0] + d[0] >= 0 && p[1] + d[1] >= 0 && p[1] + d[1] < N && !S.grid[k]) { demoA = document.querySelector('[data-k="' + k + '"]'); return true; } return false; }); }
+    tgt = demoB;
+  }
+  if (!tgt) return;
+  var r = tgt.getBoundingClientRect(), pad = kind === "scene" ? 4 : 6;
+  if (demoA) { var ra = demoA.getBoundingClientRect(); r = { left: Math.min(r.left, ra.left), top: Math.min(r.top, ra.top), right: Math.max(r.right, ra.right), bottom: Math.max(r.bottom, ra.bottom) }; r.width = r.right - r.left; r.height = r.bottom - r.top; }
+  var ring = el("div", "tring"); ring.style.left = (r.left - pad) + "px"; ring.style.top = (r.top - pad) + "px"; ring.style.width = (r.width + 2 * pad) + "px"; ring.style.height = (r.height + 2 * pad) + "px"; T.appendChild(ring);
+  var low = r.top + r.height / 2 > window.innerHeight * .5;
+  D.className += " spot" + (low ? " top" : "");
+  if (kind === "scene") return;
+  var hand = el("div", low ? "thand down" : "thand", low ? "👇" : "👆");
+  function placeHand(x, y) { hand.style.left = (x - 23) + "px"; hand.style.top = (low ? y - 62 : y + 8) + "px"; }
+  if (kind === "drag" && demoA) {
+    var a = demoA.getBoundingClientRect(), b = demoB.getBoundingClientRect(), o = S.grid[demoB.dataset.k];
+    var gh = pic("i_" + o.c + o.l, "tghost"); gh.style.width = a.width + "px"; gh.style.height = a.height + "px"; T.appendChild(gh); T.appendChild(hand);
+    hand.className = "thand drag";
+    var cycle = function () {
+      gh.style.transition = "none"; hand.style.transition = "none"; gh.style.opacity = 1;
+      gh.style.left = a.left + "px"; gh.style.top = a.top + "px"; hand.style.left = (a.left + a.width / 2 - 14) + "px"; hand.style.top = (a.top + a.height / 2 + 4) + "px";
+      tutClear.u = setTimeout(function () {
+        gh.style.transition = hand.style.transition = "left .9s ease-in-out, top .9s ease-in-out, opacity .3s";
+        gh.style.left = b.left + "px"; gh.style.top = b.top + "px"; hand.style.left = (b.left + b.width / 2 - 14) + "px"; hand.style.top = (b.top + b.height / 2 + 4) + "px";
+        tutClear.u = setTimeout(function () { gh.style.opacity = 0; ring.className = "tring flash"; setTimeout(function () { ring.className = "tring"; }, 500); }, 950);
+      }, 500);
+    };
+    cycle(); tutClear.t = setInterval(cycle, 2600); return;
+  }
+  T.appendChild(hand); placeHand(r.left + r.width / 2, low ? r.top : r.bottom);
+  if (kind === "gen") hand.className += " tap";
+}
+function dlg(lines, done) {
+  var D = $("dlg"), i = 0; D.className = "on";
+  function show() {
+    clearTimeout(dlg.vt); clearTimeout(dlg.at);
+    if (i >= lines.length) { SND.stopVoice(); tutClear(); if (CN.box) cine(CN.step === "ch1" ? "close" : "zoom");
+      SND.loop("cue_spring", 0, 3.5); SND.loop("birds", 0, 4); setTimeout(function () { SND.go(); }, 2200); clearTimeout(ACT.hideT); ACT.hideT = setTimeout(actorHide, 80); D.className = ""; if (done) done(); return; }
+    var l = lines[i], w = l[0] === "N" ? { name: "Snowberry", col: "#5577aa" } : WHO[l[0]], isCine = l[2] && l[2].indexOf("cine:") === 0, onStage = l[0] !== "N" && SPOT[l[0]] && !isCine;
+    if (isCine) cine(l[2].slice(5)); else if (CN.box && CN.step !== "zoom" && CN.step !== "close") cine(CN.step === "ch1" ? "close" : "zoom");
+    var wait = !isCine && CN.box && CN.step === "zoom" ? 2500 : 0;   /* on attend la fin du plongeon vers la boulangerie */
+    D.innerHTML = ""; D.className = "on" + (onStage ? " act" : isCine ? " cin" : "");
+    var box = el("div", onStage ? "dbox mini" : "dbox");
+    if (!onStage) {
+      box.appendChild(face(l[0]));
+      var tx = el("div", "dtx"); tx.appendChild(el("b", null, w.name)); tx.appendChild(el("p", null, l[1])); box.appendChild(tx);
+      if (ACT.node) actorHide();
+      dlg.vt = setTimeout(function () { vo(l[0], l[1]); }, isCine ? (l[2] === "cine:before" ? 3500 : 3000) : 250 + wait);
+    } else dlg.at = setTimeout(function () { actor(l[0], l[1]); }, 120);
+    var eb = earBtn(l[0], l[1]); if (eb) box.appendChild(eb);
+    var nx = el("button", "big", i === lines.length - 1 && lines.go ? "Let's go!" : "Next ▸"); nx.onclick = function () { if (nx.disabled) return; SND.init(); sfx("next", .8); i++; show(); }; box.appendChild(nx);
+    if (isCine && !lines.skipOk) { var minT = { before: 10500, storm: 17000, spring: 10000, ch1: 4000 }[l[2].slice(5)] || 4000;
+      nx.disabled = true; nx.className = "big wait"; setTimeout(function () { nx.disabled = false; nx.className = "big ready"; }, minT); }
+    if (lines.skip) { var sk = el("button", "skip", "Skip ▸▸"); sk.onclick = function () { SND.init(); sfx("click", .7); i = lines.length; show(); }; box.appendChild(sk); }
+    D.appendChild(box);
+    if (wait) { box.style.visibility = "hidden"; setTimeout(function () { box.style.visibility = ""; }, wait); }
+    if (l[2] && !isCine) setTimeout(function () { tutShow(l[2]); }, 60 + wait); else tutClear();
+  }
+  show();
+}
+
+/* ---------- construire une phrase ---------- */
+function build(spk, q, sentence, trap, done, art) {
+  var D = $("bld"); D.className = "on"; D.innerHTML = "";
+  var box = el("div", "bbox");
+  if (art) { var ar = el("div", "art"); ar.appendChild(pic(art[0], "artimg")); if (art[1]) ar.appendChild(el("p", null, art[1])); box.appendChild(ar); }
+  if (q) { var w = WHO[spk]; var qq = el("div", "q"); qq.appendChild(face(spk)); qq.appendChild(el("p", null, w.name + ": " + q)); var qe = earBtn(spk, q); if (qe) { qe.className = "dear qear"; qq.appendChild(qe); } box.appendChild(qq); }
+  /* on entend la phrase (après la question du villageois) ; le modèle reste visible jusqu'à la fin de la voix */
+  var hid = false, built = false, looks = 0;
+  function hideM() { if (hid) return; hid = true; model.className = "model gone"; ins.textContent = "Build the sentence. One word is not needed."; look.style.display = ""; drawT(); }
+  setTimeout(function () {
+    function v2() { if (!vo("S", sentence, function () { setTimeout(hideM, 1200); })) setTimeout(hideM, Math.max(3500, sentence.length * 110)); }
+    if (!(q && vo(spk, q, v2))) v2();
+  }, 300);
+  setTimeout(hideM, 25000);
+  var model = el("div", "model", sentence); box.appendChild(model);
+  var ins = el("div", "ins", "Listen and read."); box.appendChild(ins);
+  var ans = el("div", "ans"); box.appendChild(ans);
+  var pool = el("div", "pool"); box.appendChild(pool);
+  var row = el("div", "brow"); box.appendChild(row);
+  var said = el("button", "big", "I said it aloud! ▸"); said.style.display = "none"; row.appendChild(said);
+  var look = el("button", "big small lookb", "👁 Look again"); look.style.display = "none"; row.appendChild(look);
+  var chk = el("button", "big", "Check ✓"); chk.style.display = "none"; row.appendChild(chk);
+  D.appendChild(box);
+  var words = sentence.split(" "), tiles = shuffle(words.concat([trap])), placed = [];
+  look.onclick = function () { sfx("click", .7); looks++; model.className = "model"; look.style.display = "none"; vo("S", sentence);
+    setTimeout(function () { if (!built) { model.className = "model gone"; if (looks < 2) look.style.display = ""; } }, 2500); };
+  said.onclick = function () { SND.stopVoice(); sfx("said", .8); said.style.display = "none"; ins.textContent = "Well done!"; setTimeout(function () { D.className = ""; done(); }, 700); };
+  function drawT() {
+    pool.innerHTML = ""; ans.innerHTML = "";
+    tiles.forEach(function (w, j) { if (placed.indexOf(j) >= 0) return; var b = el("button", "wt", w); b.onclick = function () { sfx("tile", .8, 0, .95 + Math.random() * .1); placed.push(j); drawT(); }; pool.appendChild(b); });
+    placed.forEach(function (j, p) { var b = el("button", "wt in", tiles[j]); b.onclick = function () { sfx("untile", .8); placed.splice(p, 1); drawT(); }; ans.appendChild(b); });
+    chk.style.display = placed.length === words.length ? "" : "none";
+  }
+  chk.onclick = function () {
+    var got = placed.map(function (j) { return tiles[j]; });
+    if (got.join(" ") === sentence) {
+      built = true; ans.className = "ans good"; chk.style.display = "none"; look.style.display = "none"; pool.innerHTML = "";
+      ins.textContent = "Perfect! Now say it aloud.";
+      sfx("correct", .9); var ra = rectOf(ans); burst(ra.x, ra.y, "spark", 16); later(function () { burst(ra.x - ra.w / 3, ra.y, "spark", 8); burst(ra.x + ra.w / 3, ra.y, "spark", 8); }, 200);
+      /* elle réentend la phrase, puis le bouton apparaît : elle la répète après l'avoir entendue */
+      setTimeout(function () { var sh = false; function showSaid() { if (sh) return; sh = true; said.style.display = ""; said.className = "big ready"; }
+        if (vo("S", sentence, function () { setTimeout(showSaid, 300); })) setTimeout(showSaid, 12000); else showSaid(); }, 900); return;
+    }
+    var k2 = []; for (var p = 0; p < got.length; p++) { if (got[p] === words[p]) k2.push(placed[p]); else break; }
+    sfx("oops", .8); placed = k2; ans.className = "ans bad"; ins.textContent = "Not yet. The green words are right. Try again!";
+    setTimeout(function () { ans.className = "ans"; drawT(); }, 700);
+  };
+}
+
+/* ---------- réparations, énergie ---------- */
+function doRepair() {
+  var r = REP[S.st]; if (!r) return; repClear();
+  if (S.coins < r.cost) { sfx("bonk", .7); toast("You need " + (r.cost - S.coins) + " more coins."); return; }
+  sfx("click", .8);
+  build(r.who, r.q, r.s, r.trap, function () { if (r.reply) dlg([r.reply], go); else go(); });
+  function go() {
+    var before = IMG["st" + S.st];
+    S.coins -= r.cost; S.st++; S.gems++; gainXP(5); toast("+1 gem!");
+    var rocks = S.st === 3;
+    if (rocks) ROCKS.forEach(function (k) { delete S.grid[k]; });
+    var rockR = rocks ? ROCKS.map(function (k) { var c = document.querySelector('[data-k="' + k + '"]'); return c ? rectOf(c) : null; }) : [];
+    draw(); save();
+    reveal(before, IMG["st" + S.st], r.n, function () {
+      scene(); afterRepair(r);
+      if (rocks) { sfx("rocks", 1, .2); setTimeout(function () { rockR.forEach(function (q) { if (q) burst(q.x, q.y, "dust", 7); }); }, 250); toast("The rocks are gone! More space on the board."); }
+    });
+  }
+}
+function reveal(a, b, title, done) {
+  var R = $("reveal"); R.innerHTML = ""; R.className = "on";
+  var i1 = el("div", "rv"); i1.style.backgroundImage = "url(" + a + ")"; R.appendChild(i1);
+  var i2 = el("div", "rv rv2"); i2.style.backgroundImage = "url(" + b + ")"; R.appendChild(i2);
+  var f = pic("fl0", "rflake"); R.appendChild(f);
+  var t = el("div", "rtitle", title + " ✓"); R.appendChild(t);
+  var go = el("button", "big rgo", "Continue ▸"); R.appendChild(go);
+  sfx("reveal", 1, .3);
+  setTimeout(function () { i2.className = "rv rv2 show"; }, 700);
+  setTimeout(function () { f.className = "rflake on"; t.className = "rtitle on"; burst(window.innerWidth / 2, window.innerHeight * .12, "confetti", 70); sfx("coins", .5); }, 2000);
+  setTimeout(function () { go.className = "big rgo on"; }, 2800);
+  go.onclick = function () { sfx("click", .8); R.className = ""; done(); };
+}
+function afterRepair(r) {
+  {
+    var after = r.after ? [r.after] : [];
+    flake();
+    var nw = []; for (var w in WHO) if (WHO[w].from === S.st && WHO[w].hello && !S.met[w]) { S.met[w] = 1; nw.push([w, WHO[w].hello]); }
+    var lines = (S.st === 4 ? [ROSA_BACK] : []).concat(after).concat(nw);
+    if (S.st === REP.length) { lines.push(["R", "Thank you, Sophia. Snowberry is waking up!"]); lines.push(["L", "Tomorrow, let's fix the cable car!", "cine:ch1"]); }
+    if (lines.length) dlg(lines, function () { fillOrders(); drawOrders(); save(); remind(900); });
+    else { fillOrders(); drawOrders(); remind(900); }
+    save();
+  }
+}
+function flake() { var f = $("flake"); f.className = ""; void f.offsetWidth; f.className = "on"; sfx("flake", .55, .1); }
+function openEnergy() {
+  var pool = ENERGY_S.filter(function (x) { return S.st >= x[2]; }), x = pick(pool);
+  var g = speakGain(), tired = S.energy <= 0;
+  build(null, null, x[0], x[1], function () { S.energy += g; gainXP(5); toast("+" + g + " energy!"); sfx("energy", .9, .2); flake(); draw(); fly(IMG.ic_bolt, $("scene"), $("i_en").parentNode, 5); remind(1500); },
+        [tired ? "fl2" : "fl1", tired ? "Flake is tired, and you have no energy left. Say a sentence to wake him up!" : "Say a sentence: +" + g + " energy!"]);
+}
+function openGift(k) {
+  var L = S.lvl, en = 8 + 4 * L, co = 3 * L, gm = L >= 3 ? 1 : 0;
+  var gcell = document.querySelector('[data-k="' + k + '"]'), gr = gcell ? rectOf(gcell) : null;
+  delete S.grid[k]; S.energy += en; S.coins += co; S.gems += gm; draw();
+  sfx("gift", 1); if (gr) { burst(gr.x, gr.y, "spark", 16); burst(gr.x, gr.y, "confetti", 30); }
+  var D = $("dlg"); D.className = "on"; D.innerHTML = "";
+  var box = el("div", "dbox gbox");
+  box.appendChild(pic("ic_gift", "gpic"));
+  var tx = el("div", "dtx"); tx.appendChild(el("b", null, "A present!"));
+  var p = el("p"); p.innerHTML = "+" + en + " " + ic("bolt") + "  +" + co + " " + ic("coin") + (gm ? "  +1 " + ic("gem") : ""); tx.appendChild(p); box.appendChild(tx);
+  var ok = el("button", "big", "Great! ▸"); ok.onclick = function () { sfx("click", .8); D.className = ""; fly(IMG.ic_bolt, ok, $("i_en").parentNode, 3); fly(IMG.ic_coin, ok, $("i_co").parentNode, 3); if (gm) fly(IMG.ic_gem, ok, $("i_ge").parentNode, 1); remind(1200); }; box.appendChild(ok);
+  D.appendChild(box);
+}
+function openRiddle(k) {
+  var got = {}; for (var kk in S.seen) got[kk] = 1;
+  var pool = RID.filter(function (r) { return got[r[1][0] + r[1][1]]; }); if (!pool.length) pool = RID.slice(0, 2);
+  var r = pick(pool), opts = [r[1]];
+  var all = []; for (var c in CH) for (var l = 0; l < CH[c].it.length; l++) if (got[c + l] && !(c === r[1][0] && l === r[1][1])) all.push([c, l]);
+  if (all.length < 2) all = [["bread", 0], ["tools", 1], ["dairy", 0], ["berry", 1]].filter(function (x) { return !(x[0] === r[1][0] && x[1] === r[1][1]); });
+  opts = shuffle(opts.concat(shuffle(all).slice(0, 2)));
+  var D = $("bld"); D.className = "on"; D.innerHTML = "";
+  var box = el("div", "bbox");
+  box.appendChild(pic("ic_chest", "artimg"));
+  box.appendChild(el("div", "ins", "Riddle chest! Listen, then say the riddle aloud."));
+  var rm = el("div", "model", r[0]); box.appendChild(rm);
+  var reb = earBtn("N", r[0]); if (reb) { reb.className = "dear rear"; rm.appendChild(reb); }
+  setTimeout(function () { vo("N", r[0]); }, 500);
+  var row = el("div", "brow"); box.appendChild(row);
+  var said = el("button", "big", "I said it aloud! ▸"); row.appendChild(said);
+  var ch = el("div", "ropts"); box.appendChild(ch);
+  var msg = el("div", "ins", ""); box.appendChild(msg);
+  D.appendChild(box);
+  said.onclick = function () {
+    SND.stopVoice(); sfx("said", .8); said.style.display = "none"; msg.textContent = "What is it?";
+    opts.forEach(function (o) {
+      var b = el("button", "ropt"); b.appendChild(pic("i_" + o[0] + o[1])); b.appendChild(el("span", null, CH[o[0]].it[o[1]]));
+      b.onclick = function () {
+        if (o[0] === r[1][0] && o[1] === r[1][1]) {
+          b.className = "ropt good"; msg.textContent = "Yes! It's " + CH[o[0]].it[o[1]] + ".";
+          delete S.grid[k]; S.gems += 2; S.coins += 5 + 2 * S.lvl; gainXP(5); save();
+          var bx = box.querySelector(".artimg"); bx.style.backgroundImage = "url(" + IMG.ic_chesto + ")";
+          sfx("correct", .8); sfx("chest", 1, .35); var rb = rectOf(bx); setTimeout(function () { burst(rb.x, rb.y, "spark", 22); burst(rb.x, rb.y, "confetti", 30); }, 400);
+          setTimeout(function () { D.className = ""; toast("+2 gems  +" + (5 + 2 * S.lvl) + " coins"); draw(); fly(IMG.ic_gem, $("board"), $("i_ge").parentNode, 2); fly(IMG.ic_coin, $("board"), $("i_co").parentNode, 4); sfx("gem", .8, .5); remind(1500); }, 1900);
+        } else { sfx("oops", .8); b.className = "ropt bad"; b.disabled = true; msg.textContent = "Not quite. Read the riddle again."; }
+      };
+      ch.appendChild(b);
+    });
+  };
+}
+function album() {
+  var D = $("pb"); D.className = "on"; D.innerHTML = "";
+  var b = el("div", "pbox abox");
+  b.appendChild(el("h3", null, "Decorate Snowberry"));
+  b.appendChild(el("p", "asub", "Use your gems to make the village beautiful."));
+  var g = el("div", "agrid"); b.appendChild(g);
+  DECO.forEach(function (d, i) {
+    var has = S.deco.indexOf(i) >= 0, c = el("div", "acard" + (has ? " has" : ""));
+    c.appendChild(pic("d" + i, "aimg")); c.appendChild(el("b", null, d.n));
+    if (has) c.appendChild(el("span", "aok", "✓ It's in Snowberry!"));
+    else { var bt = el("button", "big small"); bt.innerHTML = d.cost + " " + ic("gem"); bt.disabled = S.gems < d.cost; if (S.gems < d.cost) bt.className += " off";
+      bt.onclick = function () { D.className = ""; build(null, null, d.s, DTRAP[i], function () { S.gems -= d.cost; S.deco.push(i); gainXP(5); save(); hud(); flake(); sfx("discover", 1, .3); burst(window.innerWidth / 2, 40, "confetti", 40); toast("Beautiful! " + d.n.charAt(0).toUpperCase() + d.n.slice(1) + " for Snowberry."); }, ["d" + i, "Listen, build the sentence, then say it aloud."]); };
+      c.appendChild(bt); }
+    g.appendChild(c);
+  });
+  var cl = el("button", "big", "Close"); cl.onclick = function () { sfx("click", .8); D.className = ""; }; b.appendChild(cl);
+  D.appendChild(b); sfx("click", .8);
+}
+function daily() {
+  var d = new Date(), id = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  if (S.day === id) return false;
+  var first = !S.day; S.day = id; save();
+  if (first) return false;
+  drop({ gift: 1 }); toast("Welcome back! Flake found a present for you."); setTimeout(flake, 600);
+  return true;
+}
+function setupSound() {
+  $("gbtn").onclick = settings;
+  window.addEventListener("pointerdown", function () { SND.init(); }, true);
+  window.addEventListener("touchend", function () { SND.init(); }, true);
+  setInterval(function () {
+    var d = 0; if ($("dlg").className === "on" || $("bld").className === "on") d = 1; if ($("reveal").className === "on") d = 2;
+    SND.duck(d);
+  }, 250);
+}
+function settings() {
+  SND.init(); sfx("click", .8);
+  var D = $("pb"); D.className = "on"; D.innerHTML = "";
+  var b = el("div", "pbox sbox");
+  b.appendChild(el("h3", null, "Settings"));
+  function slider(w, label, icon) {
+    var r = el("div", "srow"); var mute = el("button", "smute"); r.appendChild(mute);
+    r.appendChild(el("span", "slab", label));
+    var inp = document.createElement("input"); inp.type = "range"; inp.min = 0; inp.max = 100; inp.step = 1; inp.className = "srng"; r.appendChild(inp);
+    var val = el("span", "sval"); r.appendChild(val);
+    function paint() { var o = SND.isOff(w); mute.textContent = o ? (w === "m" ? "🔇" : "🔈") : icon; inp.value = o ? 0 : SND.vol(w); val.textContent = (o ? 0 : SND.vol(w)) + "%"; r.className = "srow" + (o ? " soff" : ""); }
+    inp.oninput = inp.onchange = function () { SND.vol(w, +inp.value); paint(); };
+    if (w === "s") inp.onchange = function () { SND.vol(w, +inp.value); paint(); sfx("coins", .8); };
+    mute.onclick = function () { SND.toggle(w); paint(); if (w === "s") sfx("click", .8); };
+    paint(); return r;
+  }
+  b.appendChild(slider("m", "Music", "🎵"));
+  b.appendChild(slider("s", "Sound effects", "🔊"));
+  var row = el("div", "sbtns");
+  var rules = el("button", "big small", "📜 See the rules again");
+  rules.onclick = function () { sfx("click", .8); D.className = ""; var rl = RULES.map(function (t, j) { return ["N", t, TUT[j]]; }); rl.go = 1; rl.skip = 1; dlg(rl, function () {}); };
+  row.appendChild(rules);
+  var rs = el("button", "big small sred", "↺ Start again from the beginning");
+  rs.onclick = function () {
+    sfx("click", .8); row.style.display = "none";
+    var cf = el("div", "sconf");
+    cf.appendChild(el("p", null, "Start a new game? The village, the coins and the gems will go back to the very beginning."));
+    var yes = el("button", "big small sred", "Yes, start again"), no = el("button", "big small", "No, keep my game");
+    yes.onclick = function () { try { localStorage.removeItem("snowberry_v1"); } catch (e) {} location.reload(); };
+    no.onclick = function () { sfx("click", .8); cf.parentNode.removeChild(cf); row.style.display = ""; };
+    cf.appendChild(yes); cf.appendChild(no); b.insertBefore(cf, cl);
+  };
+  row.appendChild(rs); b.appendChild(row);
+  var cl = el("button", "big", "Close"); cl.onclick = function () { sfx("click", .8); D.className = ""; }; b.appendChild(cl);
+  D.appendChild(b);
+}
+function phrasebook() {
+  var D = $("pb"); D.className = "on"; D.innerHTML = "";
+  var b = el("div", "pbox");
+  sfx("click", .8);
+  b.innerHTML = "<h3>Phrase book</h3><h4>Asking politely</h4><p>Could I have … , please?<br>I'd like … , please.<br>Have you got any … ?<br>Can you bring me … ?</p><h4>Containers</h4><p>a bag of flour · a ball of dough · a loaf of bread · a basket of bread<br>a bowl of blueberries · a jar of jam<br>a glass of milk · a bottle of milk · a block of butter · a piece of cheese · a wheel of cheese</p><h4>some / any · much / many</h4><p>We need <b>some</b> milk. · There isn't <b>any</b> milk. · Have you got <b>any</b> jam?<br>How <b>much</b> flour? · How <b>many</b> rolls?</p><h4>Where? (decorations)</h4><p>under · in front of · above · between · next to · near</p><h4>Past (irregular verbs)</h4><p>hit → hit · break → broke · blow → blew · leave → left · fall → fell · make → made · find → found · take → took · come → came · bring → brought</p>";
+  var c = el("button", "big", "Close"); c.onclick = function () { sfx("click", .8); D.className = ""; }; b.appendChild(c); D.appendChild(b);
+}
+
+/* ---------- démarrage ---------- */
+function start() {
+  S = load() || fresh();
+  scene(); draw(); fillOrders(); drawOrders();
+  $("repair").onclick = doRepair; $("ebtn").onclick = openEnergy; $("pbtn").onclick = phrasebook; $("abtn").onclick = album;
+  $("i_en").src = IMG.ic_bolt; $("i_co").src = IMG.ic_coin; $("i_ge").src = IMG.ic_gem; $("i_pb").src = IMG.ic_scroll;
+  $("flake").style.backgroundImage = "url(" + IMG.fl1 + ")"; $("abtn").style.backgroundImage = "url(" + IMG.d0 + ")";
+  setupSound();
+  window.addEventListener("pointerdown", function () { lastAct = Date.now(); }, true);
+  setInterval(function () { if (S && !SND.busy()) repHint(false); }, 5000);   /* rappel régulier tant que la réparation attend */
+  setInterval(function () { if (S && S.intro >= 3 && Date.now() - lastAct > 35000 && !overlayOpen() && !SND.busy()) { lastAct = Date.now(); remind(0); } }, 3000);
+  $("board").addEventListener("pointerdown", onDown);
+  window.addEventListener("pointermove", mv); window.addEventListener("pointerup", onUp);
+  setInterval(hud, 5000);
+  sizeBoard(); window.addEventListener("resize", sizeBoard);
+  if (!window.__WEB && /[?&]test/.test(location.search)) { var t = el("button", "", "+100 🪙 (test)"); t.id = "testb"; t.onclick = function () { S.coins += 100; hud(); save(); }; document.body.appendChild(t); }
+  function go() {
+    if (S.intro === 0) {
+      dlg(INTRO, function () {
+        build("R", "Will you help me open the bakery again?", "Yes, of course! I'd love to help.", "loves", function () {
+          dlg(INTRO2, function () { S.intro = 3; save(); fillOrders(); drawOrders(); if (S.orders[0]) say(0, S.orders[0].t, 6000); });
+        });
+      });
+    } else { daily(); if (S.orders[0]) say(0, S.orders[0].t, 6000); }
+  }
+  var rl = RULES.map(function (t, j) { return ["N", t, TUT[j]]; }); rl.go = 1; if (S.rulesSeen) rl.skip = 1;
+  dlg(rl, function () { S.rulesSeen = 1; save(); go(); });
+}
+window.__snow = { cn: function () { return [CN, CABLES]; }, state: function () { return S; }, serve: function (i) { var o = S.orders.splice(i || 0, 1)[0]; fillOrders(); return o ? o.w + "|" + o.t : null; }, deliver: function (k, i) { deliver(k, i); }, draw: function () { draw(); }, refill: function () { S.orders = []; fillOrders(); return S.orders.map(function (o) { return o.w + "|" + o.t; }); }, drop: function (o) { drop(o); }, reset: function () { localStorage.removeItem("snowberry_v1"); location.reload(); } };
+window.__SND = SND; window.__BOOT = start;
+})();
+</script>
+<script>window.__MUSIC=null;</script>
+<script>window.__LOOPS={};</script>
+<script>window.__VOICE={};</script>
+<script>(function () {
+  function $(i) { return document.getElementById(i); }
+  var bar = $("bootbar"), pct = $("bootpct"), go = $("bootgo"), M = window.__MANIFEST;
+  function ready() {
+    bar.style.width = "100%"; pct.textContent = "Ready!"; go.style.display = "inline-block";
+    go.onclick = function () { try { window.__SND.init(); } catch (e) {} $("boot").style.display = "none"; window.__BOOT(); };
+  }
+  function flake() { var u = window.__IMG && window.__IMG.fl0; if (u) $("boot").querySelector(".bflake").style.backgroundImage = "url(" + u + ")"; }
+  if (!M) { flake(); ready(); return; }
+  var jobs = [], total = 0, done = {}, i;
+  for (var k in M.img) jobs.push({ kind: "img", key: k, url: M.img[k][0], size: M.img[k][1] });
+  for (k in M.sfx) jobs.push({ kind: "sfx", key: k, url: M.sfx[k][0], size: M.sfx[k][1] });
+  for (k in M.voice) jobs.push({ kind: "voice", key: k, url: M.voice[k][0], size: M.voice[k][1] });
+  var lparts = {};
+  for (k in (M.loops || {})) { lparts[k] = []; M.loops[k].parts.forEach(function (p, n) { jobs.push({ kind: "loop", key: k, n: n, url: p[0], size: p[1] }); }); }
+  for (i = 0; i < M.music.parts.length; i++) jobs.push({ kind: "music", key: i, url: M.music.parts[i][0], size: M.music.parts[i][1] });
+  jobs.forEach(function (j) { total += j.size; });
+  var got = {}, mparts = [], left = jobs.length, next = 0;
+  window.__IMG = window.__IMG || {}; window.__SFX = {}; window.__VOICE = {};
+  function paint() { var s = 0; for (var q in got) s += got[q]; var p = Math.min(99, Math.floor(100 * s / total)); bar.style.width = p + "%"; pct.textContent = "Loading… " + p + "%"; }
+  function finish() {
+    var n = 0; mparts.forEach(function (p) { n += p.byteLength; });
+    var all = new Uint8Array(n), o = 0; mparts.forEach(function (p) { all.set(new Uint8Array(p), o); o += p.byteLength; });
+    window.__MUSIC = { a: M.music.a, b: M.music.b, data: all.buffer };
+    window.__LOOPS = {};
+    for (var q in lparts) { var t = 0; lparts[q].forEach(function (p) { t += p.byteLength; }); var u = new Uint8Array(t), o2 = 0; lparts[q].forEach(function (p) { u.set(new Uint8Array(p), o2); o2 += p.byteLength; }); window.__LOOPS[q] = { a: M.loops[q].a, b: M.loops[q].b, data: u.buffer }; }
+    ready();
+  }
+  function load(j, tries) {
+    var x = new XMLHttpRequest(); x.open("GET", j.url, true); x.responseType = j.kind === "img" ? "blob" : "arraybuffer";
+    x.onprogress = function (e) { got[j.url] = e.loaded; paint(); };
+    x.onload = function () {
+      if (x.status !== 200 && x.status !== 0) { return x.onerror(); }
+      got[j.url] = j.size; paint();
+      if (j.kind === "img") window.__IMG[j.key] = URL.createObjectURL(x.response);
+      else if (j.kind === "sfx") window.__SFX[j.key] = x.response;
+      else if (j.kind === "voice") window.__VOICE[j.key] = x.response;
+      else if (j.kind === "loop") lparts[j.key][j.n] = x.response;
+      else mparts[j.key] = x.response;
+      if (j.key === "fl0") flake();
+      step();
+    };
+    x.onerror = function () { if (tries < 4) setTimeout(function () { load(j, tries + 1); }, 800 * (tries + 1)); else { got[j.url] = j.size; step(); } };
+    x.send();
+  }
+  function step() { left--; if (next < jobs.length) load(jobs[next++], 0); if (left === 0) finish(); }
+  jobs.sort(function (a, b) { return (a.key === "fl0" ? -1 : 0) - (b.key === "fl0" ? -1 : 0); });
+  for (i = 0; i < 6 && next < jobs.length; i++) load(jobs[next++], 0);
+})();</script>
+</body></html>
