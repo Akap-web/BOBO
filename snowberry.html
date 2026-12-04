@@ -221,6 +221,26 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 .bear{display:block;margin:2px auto 8px}
 .rbtn.home{margin:0 6px 5px 0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;color:#2b2118;text-decoration:none}
 .rbtn.home svg{width:22px;height:22px}
+@media (max-aspect-ratio:1/1) and (max-width:600px){
+#orders{margin-top:6px}
+.order{min-height:56px;padding:5px 5px 5px 56px;text-align:left;border-radius:12px}
+.order .pt{position:absolute;left:5px;top:5px;width:46px;height:46px;line-height:46px;font-size:18px;border-width:2px;margin:0}
+.order .nm{margin:0 24px 0 0;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order .chip{min-width:22px;height:22px;line-height:22px;margin:3px 3px 0 0;font-size:13px}
+.order .chip.hint{width:26px;height:26px}
+.order .ear{top:-6px;right:-5px;width:32px;height:32px;font-size:16px;line-height:26px;border-width:2px}
+.order .keep{display:none}
+.order.hurry{padding-bottom:13px}
+.order .hg{top:34px;left:1px;font-size:18px}
+.order .rush{left:56px;right:6px;bottom:4px;height:6px}
+#repair{margin-top:6px;padding:5px 10px;border-radius:14px;font-size:14px;line-height:1.3}
+#repair b{display:inline}
+#repair span{font-size:12px;margin-left:6px}
+#side{padding:6px}
+#sidein{width:100%}
+#info{font-size:13px;padding:3px 8px;min-height:0;margin-bottom:4px;line-height:1.3;width:auto !important;-webkit-align-self:stretch;align-self:stretch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#board{grid-gap:3px;padding:4px}
+}
 </style></head><body>
 <script src="snowberry/gate.js"></script>
 <div id="app">
@@ -771,7 +791,7 @@ function drop(o) {
   S.grid[e[0]] = o; setTimeout(function () { draw(); pop(e[0]); }, 50);
 }
 function sizeBoard() {
-  var sd = $("side"), b = $("board"); var w = sd.clientWidth - 16, h = sd.clientHeight - 16 - $("info").offsetHeight - 6; var s = Math.max(200, Math.min(w, h));
+  var sd = $("side"), b = $("board"); var w = sd.clientWidth - 16, h = sd.clientHeight - 16 - $("info").offsetHeight - 6; var s = Math.max(140, Math.min(w, h));
   b.style.width = s + "px"; b.style.height = s + "px"; $("info").style.width = s + "px";
 }
 function draw() {
