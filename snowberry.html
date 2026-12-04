@@ -146,7 +146,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 .bt{text-align:center;padding:20px;width:100%;max-width:420px}
 .bt h1{margin:6px 0 2px;font-size:46px;color:#3b6f3b;letter-spacing:1px;text-shadow:0 3px 0 #fff}
 .bt p{margin:0 0 22px;color:#4a6a86;font-weight:800}
-.bflake{width:150px;height:150px;margin:0 auto;background-size:contain;background-position:center;background-repeat:no-repeat;animation:fl2 2s ease-in-out infinite;-webkit-transition:opacity .2s;transition:opacity .2s}
+.bflake{width:150px;height:150px;margin:0 auto;background-size:contain;background-position:center;background-repeat:no-repeat;animation:fl2 2s ease-in-out infinite;position:relative}
+.bfox{position:absolute;top:0;left:0;width:100%;height:100%;background-size:contain;background-position:center;background-repeat:no-repeat;opacity:0;-webkit-transition:opacity .9s ease-in-out;transition:opacity .9s ease-in-out}
+.bfox.fl1{top:-38px;left:-19px;width:188px;height:188px}
 .bbar{height:16px;background:rgba(255,255,255,.8);border-radius:10px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.2)}
 .bbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7cc576,#3b9a54);border-radius:10px;transition:width .2s}
 #bootpct{margin:8px 0 18px;font-weight:800;color:#4a6a86}
@@ -1434,24 +1436,22 @@ window.__SND = SND; window.__BOOT = start;
   function $(i) { return document.getElementById(i); }
   var bar = $("bootbar"), pct = $("bootpct"), go = $("bootgo"), M = window.__MANIFEST;
   function ready() {
-    bar.style.width = "100%"; pct.textContent = "Ready!"; go.style.display = "inline-block";
+    bar.style.width = "100%"; pct.textContent = "Ready!"; foxAt(100); go.style.display = "inline-block";
     go.onclick = function () { try { window.__SND.init(); } catch (e) {} $("boot").style.display = "none"; window.__BOOT(); };
   }
-  /* le petit renard : il dort (fl2), se réveille (fl0), se lève (fl1), en boucle pendant le chargement */
-  var FOX = ["fl2", "fl0", "fl1"], FOXT = [2000, 1500, 1500], foxI = -1, foxTm = 0;
-  function flake() { if (!foxTm) foxStep(); }
-  function foxStep() {
-    foxTm = 0;
-    var b = $("boot"), d = b.querySelector(".bflake"), I = window.__IMG || {}, k = -1, n;
-    if (b.style.display === "none") return;   /* le jeu a commencé */
-    for (n = 1; n <= 3; n++) if (I[FOX[(foxI + n) % 3]]) { k = (foxI + n) % 3; break; }   /* image suivante déjà arrivée */
-    if (k < 0) return;   /* aucune encore : flake() relancera à son arrivée */
-    if (k !== foxI) {
-      if (foxI < 0) d.style.backgroundImage = "url(" + I[FOX[k]] + ")";
-      else { d.style.opacity = 0; setTimeout(function () { d.style.backgroundImage = "url(" + I[FOX[k]] + ")"; d.style.opacity = 1; }, 200); }
-      foxI = k;
-    }
-    foxTm = setTimeout(foxStep, FOXT[k]);
+  /* le petit renard suit le chargement : il dort (fl2) pendant le 1er tiers, se réveille (fl0) pendant le 2e,
+     puis court (fl1) et le reste une fois le jeu chargé ; une couche par image, fondu enchaîné entre elles */
+  var FOX = ["fl2", "fl0", "fl1"], foxL = [], foxP = 0, foxK = -1;
+  function flake() { foxAt(foxP); }
+  function foxAt(p) {
+    foxP = p;
+    var d = $("boot").querySelector(".bflake"), I = window.__IMG || {}, want = p >= 66 ? 2 : p >= 33 ? 1 : 0, k = -1, n;
+    for (n = want; n >= 0; n--) if (I[FOX[n]]) { k = n; break; }   /* l'image voulue, sinon la précédente déjà arrivée */
+    if (k < 0) for (n = want + 1; n < 3; n++) if (I[FOX[n]]) { k = n; break; }
+    if (k < 0 || k === foxK) return;
+    if (!foxL[k]) { var l = document.createElement("div"); l.className = "bfox " + FOX[k]; l.style.backgroundImage = "url(" + I[FOX[k]] + ")"; d.appendChild(l); foxL[k] = l; void l.offsetWidth; }
+    for (n = 0; n < 3; n++) if (foxL[n]) foxL[n].style.opacity = n === k ? 1 : 0;
+    foxK = k;
   }
   if (!M) { flake(); ready(); return; }
   var jobs = [], total = 0, done = {}, i;
@@ -1464,7 +1464,7 @@ window.__SND = SND; window.__BOOT = start;
   jobs.forEach(function (j) { total += j.size; });
   var got = {}, mparts = [], left = jobs.length, next = 0;
   window.__IMG = window.__IMG || {}; window.__SFX = {}; window.__VOICE = {};
-  function paint() { var s = 0; for (var q in got) s += got[q]; var p = Math.min(99, Math.floor(100 * s / total)); bar.style.width = p + "%"; pct.textContent = "Loading… " + p + "%"; }
+  function paint() { var s = 0; for (var q in got) s += got[q]; var p = Math.min(99, Math.floor(100 * s / total)); bar.style.width = p + "%"; pct.textContent = "Loading… " + p + "%"; foxAt(p); }
   function finish() {
     var n = 0; mparts.forEach(function (p) { n += p.byteLength; });
     var all = new Uint8Array(n), o = 0; mparts.forEach(function (p) { all.set(new Uint8Array(p), o); o += p.byteLength; });
