@@ -644,7 +644,7 @@ function cine(step) {
     var box = CN.box, z = CN.zoom;
     if (step === "zoom") { z.style.transformOrigin = (BAKERY[0] * 100) + "% " + (BAKERY[1] * 100) + "%"; z.style.transition = "transform 2.2s cubic-bezier(.5,0,.6,1)"; z.style.transform = "scale(3.2)"; }
     setTimeout(function () { box.style.transition = "opacity .9s"; box.style.opacity = 0; }, step === "zoom" ? 1500 : 0);
-    SND.loop("storm", 0, 2); SND.loop("cue_before", 0, 2); SND.loop("cue_winter", 0, 2); SND.loop("birds", .45, 3);   /* « Waking the Valley » continue jusqu'à la fin des explications */
+    SND.loop("storm", 0, 2); SND.loop("cue_before", 0, 2); SND.loop("cue_winter", 0, 2); SND.loop("birds", .2, 3);   /* « Waking the Valley » continue jusqu'à la fin des explications */
     setTimeout(function () { cancelAnimationFrame(CN.raf); cancelAnimationFrame(CN.sraf); if (box.parentNode) box.parentNode.removeChild(box); CN.box = null; CN.layers = []; CN.cabs = []; CN.step = null; }, step === "zoom" ? 2500 : 1000);
     return;
   }
@@ -658,7 +658,7 @@ function cine(step) {
   function cue(c) { ["before", "winter", "spring"].forEach(function (k) { SND.loop("cue_" + k, intro && k === c ? .9 : 0, 1.8); }); }
   if (step === "before") { cue("before"); SND.loop("storm", 0, 1); SND.loop("birds", 0, 1); }
   else if (step === "storm") { cue("winter"); SND.loop("storm", intro ? 1 : .45, 2); }
-  else if (step === "spring") { cue("spring"); SND.loop("storm", 0, 3.5); SND.loop("birds", .9, 5); }   /* chants d'oiseaux du printemps */
+  else if (step === "spring") { cue("spring"); SND.loop("storm", 0, 3.5); SND.loop("birds", .4, 5); }   /* chants d'oiseaux du printemps */
   if (step === "before") {
     cineImg("m_before", first ? 10 : 2500); cabs.style.opacity = 1;
     CN.t0 = performance.now(); cancelAnimationFrame(CN.raf); CN.raf = requestAnimationFrame(cabLoop);
@@ -688,8 +688,8 @@ function actor(w, text, sad, ms, after) {
   if (ACT.w !== w || !ACT.node) {
     if (ACT.node) { var old = ACT.node, ob = ACT.bub; old.className = "actor out"; if (ob) ob.className = "abub out"; setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); if (ob && ob.parentNode) ob.parentNode.removeChild(ob); }, 450); }
     var n = el("div", "actor"); n.style.backgroundImage = "url(" + img + ")";
-    var ah = H * .52 * sp.h, aw = ah * actorRatio(w);
-    n.style.height = ah + "px"; n.style.width = aw + "px"; n.style.left = (W * sp.x - aw / 2) + "px"; n.style.bottom = (H * .035) + "px";
+    var ah = H * .82 * sp.h, aw = ah * actorRatio(w);
+    n.style.height = ah + "px"; n.style.width = aw + "px"; n.style.left = (W * sp.x - aw / 2) + "px"; n.style.bottom = (-H * .1) + "px";
     st.appendChild(n); ACT.node = n; ACT.w = w; ACT.bub = null;
     later(function () { n.className = "actor in"; }, 30);
   } else ACT.node.style.backgroundImage = "url(" + img + ")";
@@ -698,10 +698,10 @@ function actor(w, text, sad, ms, after) {
   var b = el("div", "abub"); b.appendChild(el("b", null, WHO[w].name)); b.appendChild(el("p", null, text));
   var fs = Math.max(14, Math.min(24, Math.round(W * .021))); b.style.fontSize = fs + "px";
   var bw = Math.min(W * .5, Math.max(W * .3, text.length * fs * .42)); b.style.width = bw + "px";
-  var headY = H - H * .035 - ah2 * .86;
+  var headY = H + H * .1 - ah2 * .86;
   if (sp.side > 0) { b.style.left = (ax + aw2 * .72) + "px"; b.className = "abub r"; } else { b.style.left = (ax + aw2 * .28 - bw) + "px"; b.className = "abub l"; }
   b.style.bottom = (H - headY) + "px";
-  st.appendChild(b); ACT.bub = b;
+  st.appendChild(b); ACT.bub = b; if (headY - b.offsetHeight < 4) b.style.bottom = Math.max(0, H - 4 - b.offsetHeight) + "px";
   later(function () { b.className += " in"; }, 120);
   nd.className = "actor in talk";
   var spoke = vo(w, text, function () {
