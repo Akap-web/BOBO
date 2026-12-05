@@ -1242,14 +1242,15 @@ function karaTiles(w, text, nodes) {
    perspective (0,55 × (y − 480) px par mètre au sol). Pour chaque objet :
    [taille naturelle de l'image (l, h), largeur affichée, point d'ancrage dans l'image (après cisaillement), point du
     décor où il tombe (x, y), cisaillement vertical (tangente, 0 = aucun), ombre au sol [cx, cy, l, h, rotation°] en
-    pixels de l'image (null = pas d'ombre)] */
+    pixels de l'image (null = pas d'ombre), écrasement vertical (vue moins plongeante, comme les tables peintes)]
+   Échelle vérifiée sur les tables peintes du dernier décor : table + 2 chaises ≈ 0,88 × (y − 500) px de large. */
 var DPOS = [
-  [240, 209, 131, 144, 234, 988, 626, .506, null],               /* jardinière : redressée, accrochée sous la fenêtre de droite */
-  [240, 218, 182, 120, 218, 330, 703, 0, [135, 185, 215, 42, -24]], /* banc, bord de la pelouse */
-  [240, 101, 150, 120, 0, 852, 394, 0, null],                     /* lampions : sous le balcon, centrés sur la porte */
-  [240, 197, 118, 120, 197, 125, 624, 0, [120, 183, 225, 40, 0]],   /* table et chaises, au fond entre les sapins */
-  [124, 240, 66, 62, 240, 783, 663, 0, [64, 236, 92, 16, 0]],       /* petit sapin en pot, à côté de la porte */
-  [240, 212, 254, 138, 194, 1300, 722, 0, [140, 184, 200, 40, -20]] /* charrette : posée sur sa roue avant, pelouse de droite */
+  [240, 209, 131, 144, 234, 988, 626, .506, null, 1],            /* jardinière : redressée, accrochée sous la fenêtre de droite */
+  [240, 218, 168, 120, 218, 330, 703, 0, [135, 185, 215, 42, -24], .86], /* banc, bord de la pelouse */
+  [240, 101, 150, 120, 0, 852, 394, 0, null, 1],                  /* lampions : sous le balcon, centrés sur la porte */
+  [240, 197, 86, 120, 197, 115, 598, 0, [120, 183, 225, 40, 0], .8],  /* table et chaises, au fond entre les deux sapins */
+  [124, 240, 66, 62, 240, 783, 663, 0, [64, 236, 92, 16, 0], 1],    /* petit sapin en pot, à côté de la porte */
+  [240, 212, 300, 138, 194, 1340, 815, 0, [140, 184, 200, 40, -20], .85] /* charrette : sur le pavé, posée sur sa roue avant */
 ];
 /* dernier décor : jardinière et lampions déjà peints (on ne les double pas ; à l'achat, ce sont eux qui scintillent) */
 var DPAINT = { 0: [985, 575], 2: [760, 415] };
@@ -1268,19 +1269,19 @@ function decoDraw(fresh) {
     (S.deco || []).forEach(function (i) {
       var p = DPOS[i]; if (!p || !IMG["d" + i]) return;
       var painted = S.st >= 7 && DPAINT[i], e = $("dc" + i), sh = $("ds" + i);
-      var f = p[2] / p[0], ox = p[5] - p[3] * f, oy = p[6] - p[4] * f, z = p[4] ? Math.round(p[6]) : 1;
+      var f = p[2] / p[0], v = f * (p[9] || 1), ox = p[5] - p[3] * f, oy = p[6] - p[4] * v, z = p[4] ? Math.round(p[6]) : 1;
       if (!e) {
         if (p[8]) {   /* ombre douce au sol, sous l'emprise de l'objet */
           var g = p[8]; sh = el("div", "dsh"); sh.id = "ds" + i; sh.style.zIndex = z - 1;
-          box(sh, ox + (g[0] - g[2] / 2) * f, oy + (g[1] - g[3] / 2) * f, g[2] * f, g[3] * f);
+          box(sh, ox + (g[0] - g[2] / 2) * f, oy + (g[1] - g[3] / 2) * v, g[2] * f, g[3] * v);
           if (g[4]) sh.style.webkitTransform = sh.style.transform = "rotate(" + g[4] + "deg)";
           L.appendChild(sh);
         }
-        e = el("div", "deco"); e.id = "dc" + i; e.style.zIndex = z; box(e, ox, oy, p[2], p[1] * f);
+        e = el("div", "deco"); e.id = "dc" + i; e.style.zIndex = z; box(e, ox, oy, p[2], p[1] * v);
         var im = el("i"); im.style.backgroundImage = "url(" + IMG["d" + i] + ")";
         if (p[7]) im.style.webkitTransform = im.style.transform = "skewY(" + (Math.atan(p[7]) * 180 / Math.PI).toFixed(2) + "deg)";
         e.appendChild(im); L.appendChild(e);
-        if (fresh === i && !painted) { e.className = "deco dpop"; spark(ox + p[2] / 2, oy + p[1] * f / 2); }
+        if (fresh === i && !painted) { e.className = "deco dpop"; spark(ox + p[2] / 2, oy + p[1] * v / 2); }
       }
       e.style.display = painted ? "none" : ""; if (sh) sh.style.display = painted ? "none" : "";
       if (fresh === i && painted) spark(painted[0], painted[1]);
