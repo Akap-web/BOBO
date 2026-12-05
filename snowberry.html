@@ -303,7 +303,8 @@ html,body{touch-action:manipulation}
 .ans.good .wt.now{background:#ffd34d;color:#5a3b00;-webkit-transform:scale(1.14);transform:scale(1.14);box-shadow:0 0 0 3px #fff,0 3px 0 #c99a2e}
 /* décorations posées dans le décor */
 #decos{position:absolute;pointer-events:none;z-index:1}
-.deco{position:absolute;background-size:100% 100%;background-repeat:no-repeat}
+.deco{position:absolute}
+.deco i{position:absolute;left:0;top:0;width:100%;height:100%;background-size:100% 100%;background-repeat:no-repeat;-webkit-transform-origin:0 0;transform-origin:0 0}
 .dsh{position:absolute;border-radius:50%;background:-webkit-radial-gradient(center,ellipse,rgba(0,0,0,.34) 0,rgba(0,0,0,.18) 45%,rgba(0,0,0,0) 72%);background:radial-gradient(ellipse at center,rgba(0,0,0,.34) 0,rgba(0,0,0,.18) 45%,rgba(0,0,0,0) 72%)}
 #smoke{position:absolute;left:70.56%;top:-.45%;width:7.5%;height:13.44%;z-index:5}
 .puff{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;opacity:0;background:-webkit-radial-gradient(center,circle,rgba(255,255,255,1) 0,rgba(246,247,250,.85) 30%,rgba(232,236,242,.45) 50%,rgba(232,236,242,0) 70%);background:radial-gradient(circle at center,rgba(255,255,255,1) 0,rgba(246,247,250,.85) 30%,rgba(232,236,242,.45) 50%,rgba(232,236,242,0) 70%);-webkit-animation:puff 7.6s linear infinite;animation:puff 7.6s linear infinite}
@@ -1238,9 +1239,18 @@ function karaTiles(w, text, nodes) {
   })();
 }
 /* décorations achetées, posées dans le décor de la boulangerie (coordonnées de l'image 1600×893), à l'échelle de la
-   perspective (0,55 × (y − 480) px par mètre au sol) :
-   [centre x, ligne de sol (ou haut pour les lampions), largeur, hauteur/largeur de l'image, 1 = accroché par le haut] */
-var DPOS = [[982, 656, 96, .871, 0], [330, 703, 182, .908, 0], [872, 392, 200, .421, 1], [125, 624, 118, .821, 0], [783, 663, 66, 1.935, 0], [1330, 738, 254, .883, 0]];
+   perspective (0,55 × (y − 480) px par mètre au sol). Pour chaque objet :
+   [taille naturelle de l'image (l, h), largeur affichée, point d'ancrage dans l'image (après cisaillement), point du
+    décor où il tombe (x, y), cisaillement vertical (tangente, 0 = aucun), ombre au sol [cx, cy, l, h, rotation°] en
+    pixels de l'image (null = pas d'ombre)] */
+var DPOS = [
+  [240, 209, 131, 144, 234, 988, 626, .506, null],               /* jardinière : redressée, accrochée sous la fenêtre de droite */
+  [240, 218, 182, 120, 218, 330, 703, 0, [135, 185, 215, 42, -24]], /* banc, bord de la pelouse */
+  [240, 101, 150, 120, 0, 852, 394, 0, null],                     /* lampions : sous le balcon, centrés sur la porte */
+  [240, 197, 118, 120, 197, 125, 624, 0, [120, 183, 225, 40, 0]],   /* table et chaises, au fond entre les sapins */
+  [124, 240, 66, 62, 240, 783, 663, 0, [64, 236, 92, 16, 0]],       /* petit sapin en pot, à côté de la porte */
+  [240, 212, 254, 138, 194, 1300, 722, 0, [140, 184, 200, 40, -20]] /* charrette : posée sur sa roue avant, pelouse de droite */
+];
 /* dernier décor : jardinière et lampions déjà peints (on ne les double pas ; à l'achat, ce sont eux qui scintillent) */
 var DPAINT = { 0: [985, 575], 2: [760, 415] };
 function decoDraw(fresh) {
@@ -1254,20 +1264,23 @@ function decoDraw(fresh) {
     if (S.st >= 4 && !sm) { sm = el("div"); sm.id = "smoke"; for (var q = 0; q < 8; q++) { var pf = el("i", "puff"); pf.style.webkitAnimationDelay = pf.style.animationDelay = (-q * .95) + "s"; sm.appendChild(pf); } L.appendChild(sm); }
     else if (S.st < 4 && sm) sm.parentNode.removeChild(sm);
     function spark(x, y) { setTimeout(function () { var r = L.getBoundingClientRect(); x = r.left + x / 1600 * r.width; y = r.top + y / 893 * r.height; burst(x, y, "spark", 22); burst(x, y, "confetti", 26); }, 350); }
+    function box(n, x, y, w, h) { n.style.left = x / 16 + "%"; n.style.top = y / 8.93 + "%"; n.style.width = w / 16 + "%"; n.style.height = h / 8.93 + "%"; }
     (S.deco || []).forEach(function (i) {
       var p = DPOS[i]; if (!p || !IMG["d" + i]) return;
       var painted = S.st >= 7 && DPAINT[i], e = $("dc" + i), sh = $("ds" + i);
+      var f = p[2] / p[0], ox = p[5] - p[3] * f, oy = p[6] - p[4] * f, z = p[4] ? Math.round(p[6]) : 1;
       if (!e) {
-        var h = p[2] * p[3], top = p[4] ? p[1] : p[1] - h, z = p[4] ? 1 : Math.round(p[1]);
-        if (!p[4]) {   /* ombre douce au sol */
-          sh = el("div", "dsh"); sh.id = "ds" + i;
-          sh.style.left = (p[0] - p[2] * .44) / 16 + "%"; sh.style.width = p[2] * .88 / 16 + "%"; sh.style.top = (p[1] - h * .06) / 8.93 + "%"; sh.style.height = h * .13 / 8.93 + "%"; sh.style.zIndex = z - 1;
+        if (p[8]) {   /* ombre douce au sol, sous l'emprise de l'objet */
+          var g = p[8]; sh = el("div", "dsh"); sh.id = "ds" + i; sh.style.zIndex = z - 1;
+          box(sh, ox + (g[0] - g[2] / 2) * f, oy + (g[1] - g[3] / 2) * f, g[2] * f, g[3] * f);
+          if (g[4]) sh.style.webkitTransform = sh.style.transform = "rotate(" + g[4] + "deg)";
           L.appendChild(sh);
         }
-        e = el("div", "deco"); e.id = "dc" + i; e.style.backgroundImage = "url(" + IMG["d" + i] + ")"; e.style.zIndex = z;
-        e.style.left = (p[0] - p[2] / 2) / 16 + "%"; e.style.width = p[2] / 16 + "%"; e.style.top = top / 8.93 + "%"; e.style.height = h / 8.93 + "%";
-        L.appendChild(e);
-        if (fresh === i && !painted) { e.className = "deco dpop"; spark(p[0], p[4] ? p[1] + h / 2 : p[1] - h / 2); }
+        e = el("div", "deco"); e.id = "dc" + i; e.style.zIndex = z; box(e, ox, oy, p[2], p[1] * f);
+        var im = el("i"); im.style.backgroundImage = "url(" + IMG["d" + i] + ")";
+        if (p[7]) im.style.webkitTransform = im.style.transform = "skewY(" + (Math.atan(p[7]) * 180 / Math.PI).toFixed(2) + "deg)";
+        e.appendChild(im); L.appendChild(e);
+        if (fresh === i && !painted) { e.className = "deco dpop"; spark(ox + p[2] / 2, oy + p[1] * f / 2); }
       }
       e.style.display = painted ? "none" : ""; if (sh) sh.style.display = painted ? "none" : "";
       if (fresh === i && painted) spark(painted[0], painted[1]);
