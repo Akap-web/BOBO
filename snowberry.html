@@ -576,7 +576,7 @@ var WHO = {
   M: { name: "Mei", job: "the climbing instructor", col: "#c0405a", from: 6, hello: "Hi there! I'm Mei. I teach rock climbing.", thanks: ["Brilliant, thank you!", "Thanks, Sophia! See you later."],
        orders: [["I'm going climbing. Could I have three bread rolls, please?", [["bread", 3], ["bread", 3], ["bread", 3]]], ["I'd like a bowl of blueberries, please.", [["berry", 1]]], ["Have you got a blueberry cake? It's my friend's birthday today.", [["berry", 5]], 5], ["Can I have a loaf of bread and a piece of cheese, please?", [["bread", 4], ["dairy", 3]]], ["My climbers are hungry! Could I have a basket of bread, please?", [["bread", 5]], 5], ["I'd like a blueberry pie for after the climb.", [["berry", 4]]], ["Can I have a bottle of milk and two bread rolls, please?", [["dairy", 1], ["bread", 3], ["bread", 3]], 3], ["Before a long climb, I always eat a jam tart. Have you got one?", [["berry", 3]]], ["I need some carabiners for my class. Could you bring me three, please?", [["climb", 0], ["climb", 0], ["climb", 0]], 6], ["One of my students hasn't got a helmet. Could you find one, please?", [["climb", 3]], 6], ["Can you bring me a new rope? My old one is too short.", [["climb", 4]], 7], ["I'd like a pair of climbing shoes for my new student, please.", [["climb", 2]], 6], ["Could I have a chalk bag, please? My hands get wet when I climb.", [["climb", 1]], 6]] },
   W: { name: "Mr Weber", job: "the innkeeper", col: "#5f7f4a", from: 3, lv: 3, hello: "Good morning! I'm Mr Weber. I run the inn next to the bakery.", thanks: ["Excellent! My guests will be very happy.", "Thank you very much, Sophia!"],
-       orders: [["Could I have a box of eggs for the inn, please?", [["eggs", 1]]], ["My guests are hungry. Can you bring me two omelettes, please?", [["eggs", 3], ["eggs", 3]], 4], ["I'd like a plate of pancakes and a bottle of milk, please.", [["eggs", 4], ["dairy", 1]], 4], ["Could you bring me a loaf of bread and a piece of cheese for my guests?", [["bread", 4], ["dairy", 3]], 4], ["I need a breakfast tray for room number three, please.", [["eggs", 5]], 5], ["Have you got an apple strudel? It's on the menu today.", [["apple", 4]], 5], ["Can I have a couple of eggs, please?", [["eggs", 0], ["eggs", 0]]]] },
+       orders: [["Could I have a box of eggs for the inn, please?", [["eggs", 1]]], ["My guests are hungry. Can you bring me two omelettes, please?", [["eggs", 3], ["eggs", 3]], 3], ["I'd like a plate of pancakes and a bottle of milk, please.", [["eggs", 4], ["dairy", 1]], 4], ["Could you bring me a loaf of bread and a piece of cheese for my guests?", [["bread", 4], ["dairy", 3]], 4], ["I need a breakfast tray for room number three, please.", [["eggs", 5]], 5], ["Have you got an apple strudel? It's on the menu today.", [["apple", 4]], 5], ["Can I have a couple of eggs, please?", [["eggs", 0], ["eggs", 0]]]] },
   H: { name: "Lena", job: "the beekeeper", col: "#d9a63a", from: 3, lv: 4, hello: "Hello! I'm Lena. I keep bees, and I look after the apple trees.", thanks: ["Thank you! My bees say thank you too!", "How lovely, thank you!"],
        orders: [["I need a crate of apples for the market, please.", [["apple", 1]]], ["It's hot in the orchard. Could I have a bottle of apple juice, please?", [["apple", 2]]], ["Can I have a couple of apples for my lunch, please?", [["apple", 0], ["apple", 0]]], ["I'd like a toffee apple, please. It's my little treat.", [["apple", 3]]], ["Could you bring me a pair of mittens? My hands are cold in the morning.", [["wool", 4]], 6], ["I'd like an apple tart for the village party, please.", [["apple", 5]], 6]] },
   O: { name: "Otto", job: "the cable car keeper", col: "#3f5a8a", from: 3, lv: 5, hello: "Good afternoon. I'm Otto. I look after the cable car. It's very old, but I love it!", thanks: ["Thank you. That's very kind.", "Splendid! Thank you, Sophia."],
@@ -1502,6 +1502,9 @@ function newOrder() {
   var onCards = []; S.orders.forEach(function (q) { q.need.forEach(function (n) { onCards.push(n.c + n.l); }); });
   function allowed(w) { return WHO[w].orders.filter(function (x) { return texts.indexOf(x[0]) < 0 && (x[2] || 0) <= S.lvl && x[1].every(function (it) { return unlocked(it[0]); }) && (S.st >= 3 || x[1].every(function (it) { return it[0] === "tools"; })); }); }
   var cand = present().filter(function (w) { return used.indexOf(w) < 0 && allowed(w).length; });
+  /* celui qu'on vient de servir laisse passer son tour : il attend qu'on serve quelqu'un d'autre (sauf tableau vide) */
+  var nxt = cand.filter(function (w) { return w !== S.lastServed; });
+  if (nxt.length || S.orders.length) cand = nxt;
   if (!cand.length) return null;
   /* celui qui n'a rien demandé depuis le plus longtemps passe en premier (Rosa en priorité à son retour) */
   S.lastAsk = S.lastAsk || {};
@@ -1515,7 +1518,10 @@ function newOrder() {
   function items(x) { return x[1].map(function (it) { return it[0] + it[1]; }); }
   function hits(x, list) { return items(x).some(function (i) { return list.indexOf(i) >= 0; }); }
   var mine2 = [].concat.apply([], h.slice(-2).map(function (q) { return q.i; })), mine1 = h.length ? h[h.length - 1].i : [];
+  function fams(x) { return x[1].map(function (it) { return it[0]; }); }
+  var myFam = h.length ? h[h.length - 1].i.map(function (i) { return i.replace(/\d+$/, ""); }) : [], allFam = S.lastFam || [];
   var levels = [
+    function (x) { return levels[1](x) && !fams(x).some(function (c) { return myFam.indexOf(c) >= 0 || allFam.indexOf(c) >= 0; }); },
     function (x) { return !h.slice(-3).some(function (q) { return q.t === x[0]; }) && !hits(x, mine2) && !hits(x, S.ghist.slice(-2)) && !hits(x, onCards); },
     function (x) { return !h.slice(-2).some(function (q) { return q.t === x[0]; }) && !hits(x, mine1) && !hits(x, onCards); },
     function (x) { return !h.length || h[h.length - 1].t !== x[0]; },
@@ -1525,7 +1531,7 @@ function newOrder() {
   for (var lv = 0; lv < levels.length && !fresh.length; lv++) fresh = pool.filter(levels[lv]);
   var o = pick(fresh);
   h.push({ t: o[0], i: items(o) }); S.hist[w] = h.slice(-4);
-  S.ghist = S.ghist.concat(items(o)).slice(-4);
+  S.ghist = S.ghist.concat(items(o)).slice(-4); S.lastFam = fams(o);
   return { w: w, t: o[0], need: o[1].map(function (x) { return { c: x[0], l: x[1], ok: 0 }; }), err: 0 };
 }
 /* ---------- entraves (retouches du 04/12/2026) ---------- */
@@ -1629,7 +1635,7 @@ function deliver(k, i) {
     var gem = o.err === 0 && Math.random() < .2;
     var fast = o.rl > 0; S.coins += coins; if (gem) S.gems++; if (fast) { S.gems++; o.rl = 0; } gainXP(10);
     SND.stopVoice(); drawOrders();
-    var fin = 0, finish = function () { if (fin) return; fin = 1; var ix = S.orders.indexOf(o); if (ix >= 0) S.orders.splice(ix, 1); if (WHO[o.w].visit) { S.vis = null; S.visDone = S.done; } fillOrders(); drawOrders(); var j = S.orders.length - 1; if (S.orders[j]) say(j, S.orders[j].t, 5000); hud(); save(); };
+    var fin = 0, finish = function () { if (fin) return; fin = 1; var ix = S.orders.indexOf(o); if (ix >= 0) S.orders.splice(ix, 1); if (WHO[o.w].visit) { S.vis = null; S.visDone = S.done; } S.lastServed = o.w; S.lastAsk = S.lastAsk || {}; S.lastAsk[o.w] = Date.now(); var n0 = S.orders.length; fillOrders(); drawOrders(); var j = S.orders.length - 1; if (S.orders.length > n0) say(j, S.orders[j].t, 5000); hud(); save(); };
     say(i, pick(WHO[o.w].thanks), 2900, finish); setTimeout(finish, 9000);   /* la commande servie part même si le merci est coupé (réparation, coffre, autre livraison…) */
     var oce = document.querySelectorAll(".order")[i]; sfx("coins", .9, .15);
     if (oce) { fly(IMG.ic_coin, oce, $("i_co").parentNode, Math.min(8, 3 + Math.floor(coins / 8))); if (gem || fast) { sfx("gem", .9, .7); setTimeout(function () { fly(IMG.ic_gem, oce, $("i_ge").parentNode, 1); }, 500); } }
