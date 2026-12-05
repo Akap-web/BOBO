@@ -293,6 +293,20 @@ html,body{touch-action:manipulation}
 .mglow{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,250,215,.8),rgba(255,222,120,.32) 42%,rgba(255,222,120,0) 72%);-webkit-transition:opacity .5s ease-out;transition:opacity .5s ease-out}
 .mglow.on{opacity:1}
 .mglow.on.out{opacity:0;-webkit-transition:opacity 1.3s ease-in;transition:opacity 1.3s ease-in}
+/* fenêtre « Build the sentence » : photo, question et oreille centrées ensemble */
+.q{-webkit-justify-content:center;justify-content:center}
+.q .pt{margin:0}
+.q p{margin:0 12px}
+.q .dear{margin:0}
+/* mot lu par la voix dans la phrase reconstruite */
+.ans .wt{-webkit-transition:-webkit-transform .12s,background .12s;transition:transform .12s,background .12s}
+.ans.good .wt.now{background:#ffd34d;color:#5a3b00;-webkit-transform:scale(1.14);transform:scale(1.14);box-shadow:0 0 0 3px #fff,0 3px 0 #c99a2e}
+/* décorations posées dans le décor */
+#decos{position:absolute;pointer-events:none;z-index:1}
+.deco{position:absolute;background-size:100% 100%;background-repeat:no-repeat;-webkit-filter:drop-shadow(0 3px 2px rgba(0,0,0,.25));filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.deco.dpop{-webkit-animation:dpop 1s cubic-bezier(.2,1.5,.4,1) both;animation:dpop 1s cubic-bezier(.2,1.5,.4,1) both}
+@-webkit-keyframes dpop{0%{opacity:0;-webkit-transform:translateY(-30%) scale(.3)}60%{opacity:1}100%{opacity:1;-webkit-transform:none}}
+@keyframes dpop{0%{opacity:0;transform:translateY(-30%) scale(.3)}60%{opacity:1}100%{opacity:1;transform:none}}
 </style></head><body>
 <script src="snowberry/gate.js"></script>
 <div id="app">
@@ -626,12 +640,12 @@ var LOOK = { dairy0: ["dairy1", "bread1"], dairy1: ["dairy0", "berry2"], dairy2:
   wool0: ["wool1", "dairy4"], wool1: ["wool4", "climb2"], wool2: ["climb3", "wool3"], wool3: ["wool5", "wool2"], wool4: ["wool1", "wool2"], wool5: ["wool3", "climb5"],
   climb0: ["tools0", "climb4"], climb1: ["climb5", "bread1"], climb2: ["wool1", "climb3"], climb3: ["wool2", "climb1"], climb4: ["climb0", "wool0"], climb5: ["climb1", "tools4"] };
 var DECO = [
-  { n: "a flower box", cost: 3, s: "Let's put the flower box under the window." },
-  { n: "a wooden bench", cost: 4, s: "Let's put the bench in front of the bakery." },
-  { n: "some lanterns", cost: 5, s: "Let's hang the lanterns above the door." },
-  { n: "a table and two chairs", cost: 6, s: "Let's put the table between the two trees." },
-  { n: "a little fir tree", cost: 8, s: "Let's put the little tree next to the door." },
-  { n: "a flower cart", cost: 10, s: "Let's leave the flower cart near the path." }
+  { n: "a flower box", cost: 6, s: "Let's put the flower box under the window." },
+  { n: "a wooden bench", cost: 8, s: "Let's put the bench in front of the bakery." },
+  { n: "some lanterns", cost: 10, s: "Let's hang the lanterns above the door." },
+  { n: "a table and two chairs", cost: 12, s: "Let's put the table between the two trees." },
+  { n: "a little fir tree", cost: 16, s: "Let's put the little tree next to the door." },
+  { n: "a flower cart", cost: 20, s: "Let's leave the flower cart near the path." }
 ];
 var DTRAP = ["on", "behind", "below", "among", "at", "far"];
 var WRONG = "Hmm, that's not what I asked for.";
@@ -674,7 +688,7 @@ function fresh() {
   ROCKS.forEach(function (r) { g[r] = { rock: 1 }; });
   g["0,0"] = { c: "bread", l: 1, snow: 1 }; g["1,1"] = { c: "berry", l: 0, snow: 1 }; g["2,3"] = { c: "dairy", l: 0, snow: 1 }; g["0,2"] = { c: "tools", l: 1, snow: 1 }; g["3,5"] = { c: "bread", l: 2, snow: 1 };
   g["5,0"] = { c: "bread", l: 0 }; g["5,2"] = { c: "berry", l: 0 }; g["5,4"] = { c: "dairy", l: 0 }; g["5,6"] = { c: "tools", l: 0 };
-  return { v: 1, grid: g, energy: EMAX, eTime: Date.now(), coins: 0, gems: 0, xp: 0, lvl: 1, st: 0, intro: 0, rulesSeen: 0, orders: [], met: {}, seen: {}, deco: [], done: 0, day: "" };
+  return { v: 1, grid: g, energy: 12, eTime: Date.now(), coins: 0, gems: 0, xp: 0, lvl: 1, st: 0, intro: 0, rulesSeen: 0, orders: [], met: {}, seen: {}, deco: [], done: 0, day: "" };
 }
 function save() { try { localStorage.setItem("snowberry_v1", JSON.stringify(S)); } catch (e) {} }
 function load() { try { var t = JSON.parse(localStorage.getItem("snowberry_v1")); if (t && t.v === 1) { if (!t.deco) t.deco = []; if (!t.done) t.done = 0; var seenW = {}; t.orders = (t.orders || []).filter(function (o) { o.sad = 0; if (seenW[o.w]) return false; if (o.need && o.need.length && o.need.every(function (n) { return n.ok; })) return false; seenW[o.w] = 1; return true; }); return t; } } catch (e) {} return null; }
@@ -721,7 +735,7 @@ function regen() {
   var add = Math.floor((now - S.eTime) / 300000);
   if (add > 0) { S.energy = Math.min(EMAX, S.energy + add); S.eTime += add * 300000; }
 }
-function scene() { $("scene").style.backgroundImage = "url(" + IMG["st" + S.st] + ")"; }
+function scene() { $("scene").style.backgroundImage = "url(" + IMG["st" + S.st] + ")"; decoDraw(); }
 function gainXP(n) {
   S.xp += n;
   while (S.xp >= 40 * S.lvl) { S.xp -= 40 * S.lvl; S.lvl++; S.energy = Math.max(S.energy, EMAX); toast("Your energy is full. A present for you!"); drop({ gift: 1 }); sfx("levelup", 1, .2); banner("Level " + S.lvl + "!"); later(function () { burst(window.innerWidth / 2, 40, "confetti", 50); }, 200); setTimeout(function () { unlockGens(); }, 2600); }
@@ -1064,6 +1078,7 @@ function actor(w, text, sad, ms, after) {
   if (sp.side > 0) { b.style.left = (ax + aw2 * .72) + "px"; b.className = "abub r"; } else { b.style.left = (ax + aw2 * .28 - bw) + "px"; b.className = "abub l"; }
   b.style.bottom = (H - headY) + "px";
   st.appendChild(b); ACT.bub = b; if (headY - b.offsetHeight < 4) b.style.bottom = Math.max(0, H - 4 - b.offsetHeight) + "px";
+  bubAvoid(w, nd, b, sp, W, H);
   later(function () { b.className += " in"; }, 120);
   nd.className = "actor in talk";
   /* visage : ravi pour les remerciements, bouche qui bouge pendant la voix, rien sur le visage perplexe */
@@ -1087,9 +1102,9 @@ var RATIO = {};
 function actorRatio(w) {
   if (RATIO[w]) return RATIO[w];
   var im = new Image();
-  im.onload = function () { if (!im.naturalWidth) return; RATIO[w] = im.naturalWidth / im.naturalHeight; actorFit(w); };
+  im.onload = function () { if (!im.naturalWidth) return; RATIO[w] = im.naturalWidth / im.naturalHeight; headBox(w, im); actorFit(w); };
   im.src = IMG["a_" + w];
-  if (im.complete && im.naturalWidth) RATIO[w] = im.naturalWidth / im.naturalHeight;
+  if (im.complete && im.naturalWidth) { RATIO[w] = im.naturalWidth / im.naturalHeight; headBox(w, im); }
   return RATIO[w] || .35;
 }
 /* image pas encore prête (iPad) : dès qu'elle l'est, on remet la bonne largeur, et le visage animé retombe juste */
@@ -1098,7 +1113,7 @@ function actorFit(w) {
   var ah = parseFloat(n.style.height) || n.offsetHeight, aw = ah * RATIO[w];
   var ax = sc.clientWidth * sp.x - aw / 2; n.style.width = aw + "px"; n.style.left = ax + "px";
   var bb = ACT.bub, bw = bb && parseFloat(bb.style.width);
-  if (bw) bb.style.left = (sp.side > 0 ? ax + aw * .72 : ax + aw * .28 - bw) + "px";
+  if (bw) { bb.style.left = (sp.side > 0 ? ax + aw * .72 : ax + aw * .28 - bw) + "px"; bubAvoid(w, n, bb, sp, sc.clientWidth, sc.clientHeight); }
 }
 function actorRatios() { for (var w in SPOT) if (IMG["a_" + w]) actorRatio(w); }
 /* ---------- aide des premières fusions : des flèches montrent quoi toucher, quoi fusionner, quoi livrer ---------- */
@@ -1196,10 +1211,78 @@ function sizeBoard() {
   var sd = $("side"), b = $("board"); var w = sd.clientWidth - 16, h = sd.clientHeight - 16 - $("info").offsetHeight - 6; var s = Math.max(140, Math.min(w, h));
   b.style.width = s + "px"; b.style.height = s + "px"; $("info").style.width = s + "px";
 }
+/* grille : pas de zoom Safari au double-toucher (protection posée sur chaque case, voir retouche 14) */
+var NOZ = { passive: false };
+function noZoom(e) { if (e.cancelable) e.preventDefault(); }
+/* mots de la phrase reconstruite allumés pendant que la voix la relit */
+function wordIdx(n, ws, v) {
+  var T = VOT[n], ms = v.t * 1000, k = -1, i;
+  if (T && T.length === ws.length) { for (i = 0; i < T.length; i++) if (T[i] <= ms) k = i; }
+  else { var tot = 0, acc = 0; for (i = 0; i < ws.length; i++) tot += ws[i].length + 1; for (i = 0; i < ws.length; i++) { if (acc / tot <= v.t / Math.max(.5, v.d - .2)) k = i; acc += ws[i].length + 1; } }
+  return k;
+}
+function karaTiles(w, text, nodes) {
+  var n = VO[vkey(w, text)], ws = text.split(" "), last = -2, t0 = Date.now(); if (!n || nodes.length !== ws.length) return;
+  function paint(k) { for (var i = 0; i < nodes.length; i++) nodes[i].className = nodes[i].className.replace(/ (now|said)/g, "") + (k < 0 ? "" : i < k ? " said" : i === k ? " now" : ""); }
+  (function tick() {
+    if (!document.body.contains(nodes[0])) return;
+    var v = window.__vpos ? window.__vpos() : null;
+    if (v && v.n === n) { var k = wordIdx(n, ws, v); if (k !== last) { paint(k); last = k; } }
+    else if (last !== -2 || Date.now() - t0 > 5000) { paint(-1); return; }
+    requestAnimationFrame(tick);
+  })();
+}
+/* décorations achetées, posées dans le décor de la boulangerie (coordonnées de l'image 1600×893) :
+   [centre x, bas (ou haut pour les lampions), largeur, hauteur/largeur de l'image, 1 = accroché par le haut] */
+var DPOS = [[1170, 668, 125, .871, 0], [1300, 790, 190, .908, 0], [1175, 383, 215, .421, 1], [360, 625, 125, .821, 0], [785, 655, 62, 1.935, 0], [300, 800, 200, .883, 0]];
+function decoDraw(fresh) {
+  try {
+    var sc = $("scene"); if (!sc || !S) return;
+    var L = $("decos"); if (!L) { L = el("div"); L.id = "decos"; sc.appendChild(L); }
+    var W = sc.clientWidth, H = sc.clientHeight, k = Math.max(W / 1600, H / 893);
+    L.style.width = 1600 * k + "px"; L.style.height = 893 * k + "px"; L.style.left = (W - 1600 * k) / 2 + "px"; L.style.top = (H - 893 * k) / 2 + "px";
+    (S.deco || []).forEach(function (i) {
+      var p = DPOS[i]; if (!p || !IMG["d" + i]) return;
+      var e = $("dc" + i);
+      if (!e) {
+        e = el("div", "deco"); e.id = "dc" + i; e.style.backgroundImage = "url(" + IMG["d" + i] + ")";
+        var h = p[2] * p[3], top = p[4] ? p[1] : p[1] - h;
+        e.style.left = (p[0] - p[2] / 2) / 16 + "%"; e.style.width = p[2] / 16 + "%"; e.style.top = top / 8.93 + "%"; e.style.height = h / 8.93 + "%";
+        L.appendChild(e);
+        if (fresh === i) { e.className = "deco dpop"; setTimeout(function () { var r = rectOf(e); burst(r.x, r.y, "spark", 22); burst(r.x, r.y, "confetti", 26); }, 350); }
+      }
+    });
+  } catch (err) {}
+}
+/* bulle : repère de la tête dans l'image du personnage (pixels opaques au-dessus du bas de la bouche) */
+var HEAD = {};
+function headBox(w, im) {
+  try {
+    if (HEAD[w] || !im.naturalWidth) return;
+    var cw = 90, chh = Math.round(cw * im.naturalHeight / im.naturalWidth), c = document.createElement("canvas"); c.width = cw; c.height = chh;
+    var g = c.getContext("2d"); g.drawImage(im, 0, 0, cw, chh); var d = g.getImageData(0, 0, cw, chh).data;
+    var fm = FACEM[w], cx = fm ? fm[0] : .5, my = fm ? fm[1] + fm[3] : .2;
+    var x0 = Math.max(0, Math.floor(cw * (cx - .3))), x1 = Math.min(cw, Math.ceil(cw * (cx + .3))), yEnd = Math.min(chh - 1, Math.ceil(chh * my));
+    var t = -1, l = cw, r = -1, x, y;
+    for (y = 0; y <= yEnd; y++) for (x = x0; x < x1; x++) if (d[(y * cw + x) * 4 + 3] > 60) { if (t < 0) t = y; if (x < l) l = x; if (x > r) r = x; }
+    if (t >= 0) HEAD[w] = [l / cw, (r + 1) / cw, t / chh, (yEnd + 1) / chh];
+  } catch (e) {}
+}
+function bubAvoid(w, n, b, sp, W, H) {
+  var hb = HEAD[w]; if (!hb || !n || !b) return;
+  var ax = n.offsetLeft, aw = n.offsetWidth, ah = n.offsetHeight, top = H + H * .1 - ah;
+  var hx0 = ax + aw * hb[0], hx1 = ax + aw * hb[1], hy0 = top + ah * hb[2], hy1 = top + ah * hb[3];
+  var bl = b.offsetLeft, bw = b.offsetWidth, bh = b.offsetHeight, bt = b.offsetTop;
+  if (!(bl < hx1 && bl + bw > hx0 && bt < hy1 && bt + bh > hy0)) return;
+  var nl = sp.side > 0 ? hx1 + 6 : hx0 - 6 - bw;
+  if (nl >= 4 && nl + bw <= W - 4) { b.style.left = nl + "px"; return; }   /* sur le côté, contre la tête */
+  if (hy0 - 6 - bh >= 4) { b.style.bottom = (H - hy0 + 6) + "px"; return; }   /* au-dessus de la tête */
+  b.style.left = Math.max(4, Math.min(W - 4 - bw, nl)) + "px";
+}
 function draw() {
   var B = $("board"); B.innerHTML = "";
   for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
-    var k = r + "," + c, cell = el("div", "cell"); cell.dataset.k = k;
+    var k = r + "," + c, cell = el("div", "cell"); cell.dataset.k = k; cell.addEventListener("touchstart", noZoom, NOZ); cell.addEventListener("touchend", noZoom, NOZ);
     var o = S.grid[k];
     if (o && o.rock) { cell.className += " rock"; cell.appendChild(pic("ic_rock", "rk")); }
     else if (o && o.gen) { var g = el("div", "gen"); g.appendChild(pic("g_" + o.gen)); cell.appendChild(g); cell.className += " hasgen"; }
@@ -1438,8 +1521,23 @@ function drawOrders() {
   });
 }
 function overlayOpen() { return ["dlg", "bld", "reveal", "pb"].some(function (id) { return $(id).className.indexOf("on") >= 0; }); }
+/* fenêtre ouverte (exercice, réparation, dialogue, carnet) : les répliques des villageois attendent la fin */
+var exEnd = 0, pend = null, pendT = 0;
+function exBusy() {
+  var on = ["bld", "reveal", "pb", "dlg"].some(function (id) { var e = $(id); return e && e.className.indexOf("on") >= 0; });
+  if (on) exEnd = Date.now(); return on || Date.now() - exEnd < 1200;
+}
+function sayLater(o, t, ms, after) {
+  pend = { o: o, t: t, ms: ms, after: after }; if (pendT) return;   /* une seule réplique en attente : la dernière */
+  pendT = setInterval(function () {
+    if (exBusy()) return;
+    clearInterval(pendT); pendT = 0; var p = pend; pend = null; if (!p || !S) return;
+    var ix = S.orders.indexOf(p.o); if (ix >= 0) say(ix, p.t, p.ms, p.after);
+  }, 400);
+}
 function say(i, t, ms, after, tries) {
   var o = S.orders[i]; if (!o) return;
+  if (exBusy()) { sayLater(o, t, ms, after); return; }   /* une fenêtre est ouverte : le villageois attend la fin */
   if ($("dlg").className.indexOf("on") >= 0) return;
   if (SND.busy() && (tries || 0) < 30) { setTimeout(function () { if (S.orders[i] === o) say(i, t, ms, after, (tries || 0) + 1); }, 300); return; }
   var cards = document.querySelectorAll(".order"), c = cards[i];
@@ -1590,6 +1688,7 @@ function dlg(lines, done) {
 
 /* ---------- construire une phrase ---------- */
 function build(spk, q, sentence, trap, done, art) {
+  SND.stopVoice(); if (ACT.node) actorHide();   /* exercice : le villageois qui parlait se tait */
   var D = $("bld"); D.className = "on"; D.innerHTML = "";
   var box = el("div", "bbox");
   if (art) { var ar = el("div", "art"); ar.appendChild(pic(art[0], "artimg")); if (art[1]) ar.appendChild(el("p", null, art[1])); box.appendChild(ar); }
@@ -1630,7 +1729,7 @@ function build(spk, q, sentence, trap, done, art) {
       sfx("correct", .9); var ra = rectOf(ans); burst(ra.x, ra.y, "spark", 16); later(function () { burst(ra.x - ra.w / 3, ra.y, "spark", 8); burst(ra.x + ra.w / 3, ra.y, "spark", 8); }, 200);
       /* elle réentend la phrase, puis le bouton apparaît : elle la répète après l'avoir entendue */
       setTimeout(function () { var sh = false; function showSaid() { if (sh) return; sh = true; said.style.display = ""; said.className = "big ready"; }
-        if (vo("S", sentence, function () { setTimeout(showSaid, 300); })) setTimeout(showSaid, 12000); else showSaid(); }, 900); return;
+        if (vo("S", sentence, function () { setTimeout(showSaid, 300); })) { setTimeout(showSaid, 12000); karaTiles("S", sentence, [].slice.call(ans.children)); } else showSaid(); }, 900); return;
     }
     var k2 = []; for (var p = 0; p < got.length; p++) { if (got[p] === words[p]) k2.push(placed[p]); else break; }
     sfx("oops", .8); placed = k2; ans.className = "ans bad"; ins.textContent = "Not yet. The green words are right. Try again!";
@@ -1779,7 +1878,7 @@ function album() {
     c.appendChild(pic("d" + i, "aimg")); c.appendChild(el("b", null, d.n));
     if (has) c.appendChild(el("span", "aok", "✓ It's in Snowberry!"));
     else { var bt = el("button", "big small"); bt.innerHTML = d.cost + " " + ic("gem"); bt.disabled = S.gems < d.cost; if (S.gems < d.cost) bt.className += " off";
-      bt.onclick = function () { D.className = ""; build(null, null, d.s, DTRAP[i], function () { S.gems -= d.cost; S.deco.push(i); gainXP(5); save(); hud(); flake(); sfx("discover", 1, .3); burst(window.innerWidth / 2, 40, "confetti", 40); toast("Beautiful! " + d.n.charAt(0).toUpperCase() + d.n.slice(1) + " for Snowberry."); }, ["d" + i, "Listen, build the sentence, then say it aloud."]); };
+      bt.onclick = function () { D.className = ""; build(null, null, d.s, DTRAP[i], function () { S.gems -= d.cost; S.deco.push(i); decoDraw(i); gainXP(5); save(); hud(); flake(); sfx("discover", 1, .3); burst(window.innerWidth / 2, 40, "confetti", 40); toast("Beautiful! " + d.n.charAt(0).toUpperCase() + d.n.slice(1) + " for Snowberry."); }, ["d" + i, "Listen, build the sentence, then say it aloud."]); };
       c.appendChild(bt); }
     g.appendChild(c);
   });
@@ -1882,6 +1981,8 @@ window.__SND = SND; window.__BOOT = function () {
   try { actorRatios(); } catch (e) {}
   start();
   setInterval(function () { try { helpDraw(); } catch (e) {} }, 300);
+  window.addEventListener("resize", function () { decoDraw(); });
+  setInterval(exBusy, 300);
   /* Safari : deux touchers rapides sur la grille ne doivent pas zoomer la page */
   var bt = 0, te = 0;
   try {
