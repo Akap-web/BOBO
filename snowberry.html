@@ -59,8 +59,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 .order .pt{width:118px;height:118px;border-width:4px;margin-top:2px}
 .pt{width:64px;height:64px;border-radius:50%;color:#fff;font-weight:900;font-size:28px;line-height:64px;text-align:center;margin:0 auto;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);flex:none;background-size:cover;background-position:center top}
 .nm{font-weight:800;font-size:13px;margin-top:2px}
-.chip{display:inline-block;min-width:24px;height:24px;line-height:24px;border-radius:8px;background:#e5d6b8;margin:3px 2px 0;font-weight:900}
-.chip.ok{background:#8fd18f;color:#fff}
+.chip{display:inline-block;min-width:34px;height:34px;line-height:34px;border-radius:9px;background:#e5d6b8;margin:3px 2px 0;font-weight:900;font-size:17px;vertical-align:middle;-webkit-box-sizing:border-box;box-sizing:border-box}
+.chip.ok{background-color:#dcf2d2;box-shadow:inset 0 0 0 2px #6cbf6c}
+.chip.ok,.chip.hint{width:34px;padding:3px;background-size:contain;background-position:center;background-repeat:no-repeat;-webkit-background-origin:content-box;background-origin:content-box}
 .ear{position:absolute;top:6px;right:6px;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#5aa0f2,#1f63c4 70%);border-radius:50%;width:52px;height:52px;font-size:27px;line-height:46px;padding:0;box-shadow:0 0 0 2px #1f63c4,0 3px 8px rgba(0,0,0,.35);cursor:pointer;animation:earglow 2.6s ease-in-out infinite}
 .ear:active,.dear:active{transform:scale(.9)}
 @keyframes earglow{0%,100%{box-shadow:0 0 0 2px #1f63c4,0 3px 8px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 2px #1f63c4,0 0 0 8px rgba(90,160,242,.35),0 3px 8px rgba(0,0,0,.35)}}
@@ -73,7 +74,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 .timg{position:absolute;top:7%;left:7%;right:7%;bottom:7%;background-size:contain;background-position:center;background-repeat:no-repeat}
 .snowcap{position:absolute;left:-4%;right:-4%;bottom:-6%;height:62%;background-size:100% 100%;background-repeat:no-repeat;opacity:.95}
 .bonus{background:radial-gradient(#fff6c8,#ffd36b);animation:glow 1.8s infinite}
-.chip.hint{width:30px;height:30px;background-size:contain;background-position:center;background-repeat:no-repeat;background-color:#fff3d6;vertical-align:middle}
+.chip.hint{background-color:#fff3d6}
 .tile,.gen{position:absolute;top:3px;left:3px;right:3px;bottom:3px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .tile{background-image:radial-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}
 .gen{background:radial-gradient(#fffbe8,#ffe39a);border:2px solid #fff;box-shadow:0 0 12px 3px rgba(255,220,120,.95);animation:glow 1.8s infinite}
@@ -229,8 +230,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2c3e2f;font-family:"N
 .order{min-height:56px;padding:5px 5px 5px 56px;text-align:left;border-radius:12px}
 .order .pt{position:absolute;left:5px;top:5px;width:46px;height:46px;line-height:46px;font-size:18px;border-width:2px;margin:0}
 .order .nm{margin:0 24px 0 0;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.order .chip{min-width:22px;height:22px;line-height:22px;margin:3px 3px 0 0;font-size:13px}
-.order .chip.hint{width:26px;height:26px}
+.order .chip{min-width:26px;height:26px;line-height:26px;margin:3px 2px 0 0;font-size:14px}
+.order .chip.hint,.order .chip.ok{width:26px;padding:2px}
 .order .ear{top:-6px;right:-5px;width:32px;height:32px;font-size:16px;line-height:26px;border-width:2px}
 .order .keep{display:none}
 .order.hurry{padding-bottom:13px}
@@ -1562,7 +1563,7 @@ function drawOrders() {
     var pt = face(o.w, o.sad); d.appendChild(pt);
     var nm = el("div", "nm", w.name); d.appendChild(nm);
     var ch = el("div", "chips");
-    o.need.forEach(function (n) { var c = el("span", "chip" + (n.ok ? " ok" : ""), n.ok ? "✓" : "?"); if (o.err >= 3 && !n.ok) { c.textContent = ""; c.className += " hint"; c.style.backgroundImage = "url(" + IMG["i_" + n.c + n.l] + ")"; } ch.appendChild(c); });
+    o.need.forEach(function (n) { var c = el("span", "chip" + (n.ok ? " ok" : ""), n.ok ? "" : "?"); if (n.ok || o.err >= 3) { c.textContent = ""; if (!n.ok) c.className += " hint"; c.style.backgroundImage = "url(" + IMG["i_" + n.c + n.l] + ")"; } ch.appendChild(c); });   /* objet livré : on le montre ; indice après 3 erreurs */
     d.appendChild(ch);
     if (o.rl > 0 && !o.done) { d.className += " hurry"; d.appendChild(el("div", "hg", "\u23F3")); var rb = el("div", "rush" + (o.rl < o.rt * .25 ? " low" : "")), ri = el("i"); ri.style.width = (100 * o.rl / o.rt) + "%"; rb.appendChild(ri); d.appendChild(rb); }
     var ear = el("button", "ear", "👂"); ear.onclick = function () { say(i, o.t, 5000); }; d.appendChild(ear);
