@@ -78,18 +78,19 @@
   };
 
   /* ---------- sons ---------- */
-  var AC = null, gVoice = null, gSfx = null, gAmb = null;
+  var AC = null, gVoice = null, gSfx = null, gAmb = null, gMus = null;
   L.vol = L.load('vol', { voice: 1, sfx: 0.7, caps: 0 });
   L.initAudio = function () {
     if (AC) { try { AC.resume(); } catch (e) {} return; }
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; return; }
     gVoice = AC.createGain(); gSfx = AC.createGain(); gAmb = AC.createGain();
     gVoice.connect(AC.destination); gSfx.connect(AC.destination); gAmb.connect(AC.destination);
+    gMus = AC.createGain(); gMus.connect(AC.destination); gMus.gain.value = musLevel();
     gVoice.gain.value = L.vol.voice; gSfx.gain.value = L.vol.sfx; gAmb.gain.value = L.vol.sfx * 0.5;
     try { AC.resume(); } catch (e) {}
     var b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); try { s.start(0); } catch (e) {}
   };
-  L.setVol = function () { if (!AC) return; gVoice.gain.value = L.vol.voice; gSfx.gain.value = L.vol.sfx; gAmb.gain.value = L.vol.sfx * 0.5; L.save('vol', L.vol); };
+  L.setVol = function () { if (!AC) return; gVoice.gain.value = L.vol.voice; gSfx.gain.value = L.vol.sfx; gAmb.gain.value = L.vol.sfx * 0.5; if (gMus) gMus.gain.value = musLevel(); L.save('vol', L.vol); };
   function tone(f, t0, d, type, v, f2, dest) {
     if (!AC) return; var o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, AC.currentTime + t0);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, AC.currentTime + t0 + d);
@@ -144,6 +145,61 @@
     return L.vBuf[id];
   }
   L.prefetch = function (ids) { ids.forEach(function (i) { getVoice(i); }); };
+
+  /* ---------- musique d'ambiance : une piste par décor, fondu enchaîné, plus basse quand une voix parle ----------
+     Les pistes sont des mp3 coupés en morceaux (music/<nom>_1.bin ...) décrits dans music/index.json.
+     Sans index (ou sans le fichier) : aucun son de plus, rien ne change. */
+  var mIdx = null, mBuf = {}, mCur = null, mWant = null, mDuck = 0, mDuckT = 0;
+  function musLevel() { var v = (L.vol.music == null) ? 0.6 : L.vol.music; return v * 0.6 * (mDuck ? 0.45 : 1); }
+  function musApply(tc) { if (gMus && AC) { try { gMus.gain.setTargetAtTime(musLevel(), AC.currentTime, tc); } catch (e) {} } }
+  L.musicDuck = function (on) { clearTimeout(mDuckT); if (on) { mDuck = 1; musApply(0.2); } else mDuckT = setTimeout(function () { mDuck = 0; musApply(0.6); }, 450); };
+  L.loadMusicIndex = function () {
+    if (L.fast && !/[?&]music=1/.test(location.search)) { mIdx = {}; return Promise.resolve(); }
+    return new Promise(function (res) {
+      xhr(BASE + 'music/index.json?' + (window.__V || ''), 'text', 2, function (t) { try { mIdx = JSON.parse(t) || {}; } catch (e) { mIdx = {}; } res(); });
+    });
+  };
+  function getMusic(name) {
+    if (!AC || !mIdx || !mIdx[name]) return Promise.resolve(null);
+    if (mBuf[name]) return mBuf[name];
+    var e = mIdx[name];
+    mBuf[name] = new Promise(function (res) {
+      var got = [], n = 0;
+      e.p.forEach(function (p, i) {
+        xhr(BASE + 'music/' + p[0] + '?v=' + (e.v || ''), 'arraybuffer', 3, function (ab) {
+          got[i] = ab; if (++n < e.p.length) return;
+          for (var k = 0; k < got.length; k++) if (!got[k]) return res(null);
+          var tot = 0, o = 0; got.forEach(function (x) { tot += x.byteLength; });
+          var u = new Uint8Array(tot); got.forEach(function (x) { u.set(new Uint8Array(x), o); o += x.byteLength; });
+          try { AC.decodeAudioData(u.buffer, function (b) { res(b); }, function () { res(null); }); } catch (er) { res(null); }
+        });
+      });
+    });
+    return mBuf[name];
+  }
+  function musFade(c, t) {
+    if (!c || !c.g || !AC) return;
+    try { var now = AC.currentTime; c.g.gain.cancelScheduledValues(now); c.g.gain.setValueAtTime(c.g.gain.value, now); c.g.gain.linearRampToValueAtTime(0, now + t); } catch (e) {}
+    setTimeout(function () { try { c.src.stop(); } catch (e) {} }, t * 1000 + 150);
+  }
+  L.musicNow = function () { return mCur ? mCur.name : null; };
+  L.musicPrefetch = function (names) { if (!mIdx) return; names.forEach(function (n) { getMusic(n); }); };
+  /* L.music('inn_day') : lance la piste (fondu), L.music('inn_eve', { fallback: 'inn_day' }) : si elle n'existe pas encore, on prend l'autre ; sans repli : silence en fondu */
+  L.music = function (name, o) {
+    o = o || {};
+    if (!AC || !mIdx) return;
+    if (!mIdx[name]) { if (o.fallback && mIdx[o.fallback]) name = o.fallback; else { if (name !== mWant) { mWant = name; musFade(mCur, 2); mCur = null; } return; } }
+    if (name === mWant) return;
+    mWant = name;
+    getMusic(name).then(function (b) {
+      if (!b || mWant !== name || !AC) return;
+      var old = mCur, g = AC.createGain(), s = AC.createBufferSource(), now = AC.currentTime;
+      s.buffer = b; s.loop = true; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(1, now + 3); s.connect(g); g.connect(gMus);
+      try { s.start(0); } catch (e) { return; }
+      mCur = { name: name, src: s, g: g }; musFade(old, 2.5);
+    });
+  };
+
   var curSrc = null, chain = Promise.resolve();
   L.stopVoice = function () { try { if (curSrc) curSrc.stop(); } catch (e) {} if (L._fin) { var f = L._fin; L._fin = null; f(); } };
   function dur(text) { return L.fast ? 20 : Math.min(7000, 900 + 60 * text.length); }
@@ -173,8 +229,8 @@
         if (!o.silent) bubbleAt(who, text, hide);
         if (a && a.talk) a.talk(true);
         return new Promise(function (done) {
-          var fin = function () { if (L._fin === fin) L._fin = null; if (a && a.talk) a.talk(false); if (!o.keep) { var b = $('bubble'); b.style.opacity = 0; setTimeout(function () { if (b.style.opacity === '0') b.style.display = 'none'; }, 260); } setTimeout(done, L.fast ? 10 : 380); };
-          if (buf && AC) { var s = AC.createBufferSource(); s.buffer = buf; s.connect(gVoice); curSrc = s; L._fin = fin; s.onended = function () { if (L._fin === fin) fin(); }; s.start(0); }
+          var fin = function () { if (L._fin === fin) L._fin = null; L.musicDuck(0); if (a && a.talk) a.talk(false); if (!o.keep) { var b = $('bubble'); b.style.opacity = 0; setTimeout(function () { if (b.style.opacity === '0') b.style.display = 'none'; }, 260); } setTimeout(done, L.fast ? 10 : 380); };
+          if (buf && AC) { var s = AC.createBufferSource(); s.buffer = buf; s.connect(gVoice); curSrc = s; L._fin = fin; L.musicDuck(1); s.onended = function () { if (L._fin === fin) fin(); }; s.start(0); }
           else { L._fin = fin; setTimeout(function () { if (L._fin === fin) fin(); }, dur(text)); }
         });
       });
@@ -412,11 +468,13 @@
     var t = $('tp'); t.innerHTML = '<h3>Teacher</h3>' +
       '<label>Voices <input type="range" id="tpv" min="0" max="1" step="0.05"></label>' +
       '<label>Sounds <input type="range" id="tps" min="0" max="1" step="0.05"></label>' +
+      '<label>Music <input type="range" id="tpmu" min="0" max="1" step="0.05"></label>' +
       '<div class="pw" id="tpx"><div class="small">Code for the other buttons:</div><input type="text" id="tpp" autocomplete="off" autocapitalize="none"> <button id="tpok">OK</button><div id="tpm" class="small"></div></div>' +
       '<div style="margin-top:20px"><button id="tpclose">Close</button></div>';
-    $('tpv').value = L.vol.voice; $('tps').value = L.vol.sfx;
+    $('tpv').value = L.vol.voice; $('tps').value = L.vol.sfx; $('tpmu').value = (L.vol.music == null) ? 0.6 : L.vol.music;
     $('tpv').oninput = function () { L.vol.voice = +this.value; L.setVol(); };
     $('tps').oninput = function () { L.vol.sfx = +this.value; L.setVol(); };
+    $('tpmu').oninput = function () { L.vol.music = +this.value; L.setVol(); };
     $('tpclose').onclick = function () { t.style.display = 'none'; };
     $('tpok').onclick = function () {
       var v = ($('tpp').value || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -443,11 +501,11 @@
     $('gear').onclick = function () { L.openTP(); };
     $('help').onclick = function () { if (L.help) L.help(); };
     fit();
-    var vix = L.loadVoiceIndex();
+    var vix = L.loadVoiceIndex(), mix = L.loadMusicIndex();
     var bar = $('bootbar'), pct = $('bootpct');
     await L.loadAssets(cfg.assets, function (p) { bar.style.width = Math.floor(p * 100) + '%'; pct.textContent = 'Loading… ' + Math.floor(p * 100) + '%'; });
     bar.style.width = '100%'; pct.textContent = (L.failed > 3) ? 'Some pictures did not load. Please open this page from the website.' : 'Ready!';
-    await vix; if (!Object.keys(L.vIdx).length && !L.fast) pct.textContent += '  (teacher: no voices found. Open the game from a web address such as http://localhost:8000, not by double-clicking the file.)';
+    await vix; await mix; if (!Object.keys(L.vIdx).length && !L.fast) pct.textContent += '  (teacher: no voices found. Open the game from a web address such as http://localhost:8000, not by double-clicking the file.)';
     var go = $('bootgo'); go.classList.remove('hide'); go.style.display = 'inline-flex';
     await new Promise(function (r) { go.onclick = function () { L.initAudio(); r(); }; if (L.fast) setTimeout(function () { go.onclick(); }, 30); });
     $('boot').style.display = 'none';
