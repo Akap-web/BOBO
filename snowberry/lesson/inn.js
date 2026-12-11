@@ -138,6 +138,8 @@
   async function guest(g, i) {
     busy = true;
     L.clearActors(); L.bg(g.time === 'pm' ? 'reception_day' : 'reception_eve', true); $('card').style.display = 'none';
+    /* musique : le thème de Marco pour sa visite (réception puis chambre), sinon l'ambiance du moment (le soir : inn_eve, et inn_day tant qu'elle n'existe pas) */
+    L.music(g.id === 'marco' ? 'marco_theme' : (g.time === 'pm' ? 'inn_day' : 'inn_eve'), { fallback: 'inn_day' });
     L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 });
     var A = L.actor(g.id, { name: g.id, x: 638, y: 1131, h: 835 }); A.el.classList.add('enter'); L.play('bell');
     await L.fade(false); await L.sleep(500);
@@ -182,7 +184,7 @@
 
   /* ---------- final : la photo devant l'auberge ---------- */
   async function finale() {
-    L.clearActors(); $('card').style.display = 'none'; L.bg('inn_night', true); await L.fade(false);
+    L.clearActors(); $('card').style.display = 'none'; L.bg('inn_night', true); L.music('inn_night', { fallback: 'inn_night' }); await L.fade(false);
     await L.say('tari_t9', { who: 'tari', silent: false });
     await L.say('tari_t10', { who: 'tari' });
     var xs = [345, 535, 725, 915, 1105, 1295], ks = ['weber', 'tom', 'clara', 'hana', 'marco', 'lily'];
@@ -213,8 +215,17 @@
     LF = /[?&]lf=1/.test(location.search) || (L.hasVoice('sophia_q_last1') && L.hasVoice('sophia_q_name2'));
     if (LF) { I.Q.last = I.QLF.last; I.Q.name = I.QLF.name; I.ROWS = ['spell', 'name', 'nights', 'alone', 'bf', 'view', 'else_']; }
     L.bg('reception_day', true);
+    L.music('inn_day'); L.musicPrefetch(['inn_day', 'marco_theme']);
     L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 });
-    if (!L.load('inn_rules', 0)) { for (var q = 0; q < I.story.length; q++) await L.say(I.story[q].id, { who: I.story[q].who }); }
+    if (!L.load('inn_rules', 0)) {
+      var inK = false;
+      for (var q = 0; q < I.story.length; q++) {
+        /* Mr Weber parle depuis sa cuisine (« I'm very busy in the kitchen ») : on y va pour ses quatre phrases */
+        if (I.story[q].who === 'weber' && !inK) { inK = true; await L.fade(true); L.clearActors(); L.bg('kitchen', true); L.actor('weber', { name: 'weber', x: 960, y: 858, h: 470 }); await L.fade(false); }
+        await L.say(I.story[q].id, { who: I.story[q].who });
+      }
+      if (inK) { await L.fade(true); L.clearActors(); L.bg('reception_day', true); L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 }); await L.fade(false); }
+    }
     await L.rules({ key: 'inn_rules', lines: I.rules });
     var p = L.load('inn_prog', 0); if (p >= 5) p = 0;
     for (var i = p; i < I.guests.length; i++) await guest(I.guests[i], i);
