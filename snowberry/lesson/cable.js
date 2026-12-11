@@ -1,0 +1,194 @@
+/* Leçon 2 : la carte et la radio (Tom perdu), la réparation du téléphérique, la cabine, la fête. */
+(function () {
+  var C = window.CAB, L = window.L, $ = L.$, el = L.el, P = C.P;
+  /* taille de Tom selon sa place sur la carte : minuscule au fond, un peu plus grand près du lac (proportions du décor : un banc fait ~30 px de large) */
+  function th(y) { return Math.round(50 + (y - 250) * 0.04); }
+  var T = null;
+
+  /* ---------- Tom sur la carte ---------- */
+  function tomMake(x, y, pose) {
+    var e = el('div', 'tomm'); e.style.height = th(y) + 'px'; var im = el('img'); e.appendChild(im); $('actors').appendChild(e);
+    T = { el: e, im: im, x: x, y: y, pose: pose || 'radio', flip: false };
+    var shim = L.actors.tom = { cx: x, top: y - th(y), talk: function (on) { if (on) im.classList.add('bob'); else im.classList.remove('bob'); }, set: function () {}, mood: function () {}, remove: function () { e.remove(); delete L.actors.tom; T = null; } };
+    tomSet(T.pose); place(x, y);
+  }
+  function tomSet(p) { if (!T) return; T.pose = p; T.im.src = L.img['tompose_' + p]; T.im.style.transform = T.flip ? 'scaleX(-1)' : ''; }
+  function place(x, y) {
+    if (!T) return; T.x = x; T.y = y; T.el.style.left = x + 'px'; T.el.style.top = y + 'px'; T.el.style.height = th(y) + 'px';
+    var a = L.actors.tom; if (a) { a.cx = x; a.top = y - th(y); }
+    var f = $('fog'); if (f) { f.style.setProperty('--fx', (x / 16) + '%'); f.style.setProperty('--fy', ((y - 40) / 9) + '%'); }
+  }
+  /* le brouillard est épais au départ ; il ne s'éclaircit qu'à mesure que Tom avance (la trouée autour de lui s'agrandit) */
+  function fogStep(n) { var f = $('fog'); if (!f) return; f.style.setProperty('--r0', (95 + n * 24) + 'px'); f.style.opacity = String(1 - n * 0.06); }
+  function face(dx) { if (!T) return; if (dx < -2) T.flip = true; else if (dx > 2) T.flip = false; T.im.style.transform = T.flip ? 'scaleX(-1)' : ''; }
+  function move(a, b) {
+    return new Promise(function (res) {
+      var d = Math.hypot(b[0] - a[0], b[1] - a[1]), dur = L.fast ? 15 : d / 210 * 1000, t0 = performance.now(); face(b[0] - a[0]);
+      (function f(now) { var k = Math.min(1, (now - t0) / dur); place(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k); if (k < 1) requestAnimationFrame(f); else res(); })(t0);
+    });
+  }
+  async function walk(pts) {
+    tomSet('walk'); var iv = L.fast ? null : setInterval(function () { L.play('step'); }, 320); T.im.classList.add('bob');
+    for (var i = 1; i < pts.length; i++) await move(pts[i - 1], pts[i]);
+    if (iv) clearInterval(iv); T.im.classList.remove('bob');
+  }
+  function rev(a) { return a.slice().reverse(); }
+
+  /* ---------- une phrase de Sophia ---------- */
+  async function speakIt(res, id) {
+    var d = el('div', 'sent' + (res.sentence.length > 44 ? ' sm' : '')); d.textContent = res.sentence; L.panel(d);
+    var p = L.sayIt(id);
+    await p; L.setHelp(null); L.panel(null);
+  }
+  function ring(x, y, ms) { var h = el('div', 'hotb'); h.style.left = x + 'px'; h.style.top = y + 'px'; h.style.pointerEvents = 'none'; $('stage').appendChild(h); setTimeout(function () { h.remove(); }, ms || 2600); }
+
+  /* ---------- phase 1 : la carte ---------- */
+  async function findTom() {
+    var spots = [], wrong = 0;
+    return new Promise(function (res) {
+      L.cur = { type: 'find', answer: 'bench' };
+      C.FIND.forEach(function (f) {
+        var h = el('div', 'hotb'); h.style.left = f.x + 'px'; h.style.top = f.y + 'px'; h.setAttribute('data-v', f.k); $('stage').appendChild(h); spots.push(h);
+        h.onclick = async function () {
+          L.play('tap');
+          if (f.k === 'bench') { spots.forEach(function (s) { s.remove(); }); L.cur = { type: 'idle' }; L.setHelp(null); res(); return; }
+          h.style.opacity = 0.35; L.play('soft'); wrong++;
+          L.say(wrong === 1 ? 'anna_a5' : 'anna_a4', { who: 'anna' });
+        };
+      });
+      L.setHelp(function () { L.say('anna_a4', { who: 'anna' }); });
+    });
+  }
+  async function runStep(i) {
+    var S = C.STEPS[i], target = C.T(S.s), words = target.map(function (t) { return t.w; }), altW = S.alt && S.alt.s.split(' '), alts = 0;
+    for (;;) {
+      var r = await L.build({
+        tokens: target, extra: S.extra, 
+        check: function (got) { var g = got.join(' '); if (g === words.join(' ')) return { t: 'ok' }; if (altW && g === altW.join(' ')) return { t: 'alt', d: S.alt.k }; return { t: 'bad' }; },
+        onModel: function () { L.say(S.id, { who: 'sophia', ear: true }); },
+        onFail: function () { return L.say('tom_sorry', { who: 'tom' }); }
+      });
+      await speakIt(r, S.id);
+      if (i === 0 && r.t === 'ok') await L.say('tom_okay', { who: 'tom' });
+      if (r.t === 'ok') {
+        await walk(C.SEG[S.seg]); tomSet('radio'); fogStep(i + 1); L.cur = { type: 'idle' };
+        await L.say(S.arrive, { who: 'tom' }); return;
+      }
+      var A = S.alt; alts++;
+      await walk(C.SEG[A.seg]); if (A.pose !== 'walk') tomSet(A.pose); else tomSet('radio');
+      L.play(A.snd); await L.sleep(300); await L.say(A.line, { who: 'tom' }); if (A.line2) await L.say(A.line2, { who: 'tom' });
+      await walk(rev(C.SEG[A.seg])); tomSet('radio');
+      ring(P[S.to][0], P[S.to][1] - 30, 2400); await L.say('anna_a6', { who: 'anna' });
+    }
+  }
+  async function mapPhase() {
+    L.bg('village', true); var bd = $('bgwrap').lastChild; bd.style.transition = 'transform 22s linear'; bd.style.transformOrigin = '45% 60%'; setTimeout(function () { bd.style.transform = 'scale(1.18)'; }, 50);
+    await L.say('tari_t11', { who: 'tari' }); await L.say('tari_t12', { who: 'tari' }); await L.say('tari_t13', { who: 'tari' });
+    await L.fade(true); L.bg('map', true); var fog = el('div'); fog.id = 'fog'; fog.style.setProperty('--fx', '-60%'); $('stage').insertBefore(fog, $('actors')); $('actors').style.zIndex = 6;   /* Anna et Tom restent nets, devant le brouillard */ await L.fade(false);
+    var an = L.actor('anna', { name: 'anna', x: 1515, y: 900, h: 520 });   /* au premier plan, à droite, comme devant nous */ an.set('radio'); an.el.classList.add('enter');
+    await L.say('anna_a1', { who: 'anna' }); await L.say('anna_a2', { who: 'anna' }); await L.say('anna_a3', { who: 'anna' });
+    L.play('whoosh'); await L.say('tom_lost1', { who: 'tom' });
+    await L.say('tom_lost2', { who: 'tom' });
+    await L.rules({ key: 'cable_rules', lines: C.rules });
+    L.say('anna_a4', { who: 'anna' });
+    await findTom();
+    tomMake(P.bench[0], P.bench[1], 'radio'); L.sparks(P.bench[0], P.bench[1] - 60, 14); L.play('pop'); fog.style.setProperty('--fx', P.bench[0] / 16 + '%'); fog.style.setProperty('--fy', (P.bench[1] - 40) / 9 + '%');
+    await L.say('tom_where', { who: 'tom' });
+    for (var i = 0; i < C.STEPS.length; i++) await runStep(i);
+    tomSet('joy'); fog.style.transition = 'opacity 2s'; fog.style.opacity = 0; L.play('cheer'); L.sparks(P.station[0], P.station[1] - 60, 20);
+    await L.say('tom_saved', { who: 'tom' }); await L.say('anna_a7', { who: 'anna' }); await L.say('tom_cable', { who: 'tom' });
+    L.save('cable_phase', 1);
+  }
+
+  /* ---------- phase 2 : la réparation ---------- */
+  function pickJob(order, done) {
+    return new Promise(function (res) {
+      var box = el('div', 'input'), row = el('div', 'choices'); box.appendChild(row);
+      order.forEach(function (n) {
+        var d = el('div', 'jobcard' + (n <= done ? ' used' : ''), '<img src="' + L.img['job' + n] + '">'); d.setAttribute('data-v', n);
+        d.onclick = function () { L.play('tap'); d.classList.add('pick'); L.cur = { type: 'idle' }; L.setHelp(null); res(n); }; row.appendChild(d);
+      });
+      L.panel(box); L.cur = { type: 'job', answer: done + 1 };
+      L.setHelp(function () { L.helpLevel++; L.say('otto_o2', { who: 'otto' }); });
+    });
+  }
+  async function repair() {
+    await L.fade(true); L.clearActors(); var f = $('fog'); if (f) f.remove(); L.bg('engine', true);
+    var otto = L.actor('otto', { name: 'otto', x: 1060, y: 890, h: 520 }), leo = L.actor('leo', { name: 'leo', x: 1380, y: 890, h: 520 });
+    var board = el('div', 'board'); board.style.top = '100px'; var lamps = []; for (var k = 0; k < 5; k++) { var l = el('div', 'lamp'); board.appendChild(l); lamps.push(l); } $('stage').appendChild(board);
+    await L.fade(false);
+    await L.say('tari_t17', { who: 'tari' }); await L.say('tari_t18', { who: 'tari' });
+    await L.say('otto_o1', { who: 'otto' }); await L.say('otto_o2', { who: 'otto' }); await L.say('otto_o3', { who: 'otto' }); await L.say('leo_l1', { who: 'leo' });
+    var order = L.shuffle([1, 2, 3, 4, 5]), done = 0;
+    while (done < 5) {
+      var n = await pickJob(order, done);
+      if (n !== done + 1) {
+        L.play('soft'); L.panel(null); leo.mood('hmm', 1400);
+        var ln = (n === 5 && done < 4) ? 'leo_l9' : (done === 0 ? 'leo_l7' : 'leo_l8');
+        await L.say(ln, { who: 'leo' }); if (ln === 'leo_l8') await L.say('otto_o4', { who: 'otto' }); continue;
+      }
+      var J = C.JOBS[n - 1];
+      var r = await L.build({ tokens: C.T(J.s), extra: J.extra, onModel: function () { L.say(J.id, { who: 'sophia', ear: true }); } });
+      await speakIt(r, J.id);
+      var im = el('img', 'jobfx enter'); im.src = L.img['job' + n]; im.style.height = '300px'; im.style.left = '620px'; im.style.top = '260px'; $('stage').appendChild(im); L.play(J.snd);
+      await L.say(J.say, { who: 'leo' });
+      await L.sleep(500); im.remove(); lamps[done].classList.add('on'); L.play('good'); done++;
+    }
+    await L.say('leo_l10', { who: 'leo' }); L.play('motor', 2.6); await L.say('otto_o5', { who: 'otto' }); await L.sleep(1200);
+    L.save('cable_phase', 2);
+    board.remove();
+  }
+
+  /* ---------- phase 3 : la cabine, puis la fête ---------- */
+  async function ride() {
+    await L.fade(true); L.clearActors(); L.bg('village', true);
+    var bd = $('bgwrap').lastChild, cab = el('img'); cab.src = L.img.cabin; cab.style.cssText = 'position:absolute;height:150px;left:740px;top:-40px;transition:left 9s linear,top 9s linear;transform:translateX(-50%)';
+    bd.appendChild(cab); bd.style.transition = 'transform 9s linear'; bd.style.transformOrigin = '40% 50%'; await L.fade(false);
+    setTimeout(function () { cab.style.left = '300px'; cab.style.top = '470px'; bd.style.transform = 'scale(1.3)'; }, 60);
+    L.play('motor', 3); await L.say('otto_o6', { who: 'otto' }); await L.sleep(L.fast ? 10 : 6500);
+  }
+  async function cheerAll(mood) { Object.keys(L.actors).forEach(function (k) { var a = L.actors[k]; if (a.set) a.set(mood || 'joy'); if (a.hop) a.hop(); }); L.play('cheer'); }
+  async function sayBuild(def) {
+    var r = await L.build({ tokens: C.T(def.s), extra: def.extra, onModel: function () { L.say(def.id, { who: 'sophia', ear: true }); } });
+    await speakIt(r, def.id); L.play('pop');
+  }
+  function chooseFav() {
+    return new Promise(function (res) {
+      var box = el('div', 'input'), row = el('div', 'choices'); box.appendChild(row);
+      C.TOAST.fav.forEach(function (f) { var d = el('div', 'choice fav', '<img class="favimg" src="' + L.img[f.img] + '">'); d.setAttribute('data-v', f.k); d.onclick = function () { L.play('tap'); d.classList.add('sel'); res(f); }; row.appendChild(d); });
+      L.panel(box); L.cur = { type: 'fav' };
+    });
+  }
+  async function party() {
+    await L.fade(true); L.clearActors(); L.bg('party', true);
+    C.PARTY.forEach(function (p, n) { var a = L.actor(p[0], { name: p[1] === 'marco_cello' ? 'marco_cello' : p[0], x: 110 + n * 137, y: (n % 2 ? 835 : 875), h: n % 2 ? 320 : 352 }); a.el.classList.add('enter'); a.el.style.animationDelay = (n * 0.08) + 's'; });
+    await L.fade(false); L.play('cheer');
+    await L.say('tari_t19', { who: 'tari' });
+    await sayBuild(C.TOAST.thanks); cheerAll(); await L.sleep(900);
+    await sayBuild(C.TOAST.wonderful); await L.sleep(500);
+    var f = await chooseFav(); L.panel(null);
+    await sayBuild(f); cheerAll(); await L.sleep(700);
+    await sayBuild(C.TOAST.back); cheerAll(); await L.sleep(900);
+    for (var i = 0; i < C.BYE.length; i++) {
+      var b = C.BYE[i], a = L.actors[b[0]]; if (a) { a.hop(); a.set('joy'); }
+      await L.say(b[1], { who: b[0] }); if (b[0] === 'marco') { L.play('song'); await L.sleep(L.fast ? 10 : 4600); }
+    }
+    await L.say('tari_t20', { who: 'tari' }); await L.say('tari_t21', { who: 'tari' });
+    L.save('cable_phase', 3); L.save('cable_done', 1);
+    var h = el('button', 'btn endhome cst', L.icons.home); h.onclick = function () { location.href = 'snowberry.html'; }; $('stage').appendChild(h);
+  }
+
+  L.tpHooks.push(function (x) {
+    function b(t, f) { var e = el('button', 'tpbtn', t); e.onclick = f; x.appendChild(e); }
+    b('Start again (the map)', function () { L.save('cable_phase', 0); location.reload(); });
+    b('Go to the cable car repair', function () { L.save('cable_phase', 1); location.reload(); });
+    b('Go to the village party', function () { L.save('cable_phase', 2); location.reload(); });
+    b('Hear the rules again', function () { L.save('cable_rules', 0); location.reload(); });
+  });
+  window.CAB_main = async function () {
+    var ph = L.load('cable_phase', 0); if (ph >= 3) ph = 0;
+    if (ph < 1) await mapPhase();
+    if (ph < 2) await repair();
+    await ride(); await party();
+  };
+})();
