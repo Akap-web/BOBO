@@ -2307,7 +2307,7 @@ window.__SND = SND; window.__BOOT = function () {
     location.href = k === "inn" ? "snowberry_inn.html" : "snowberry_cable.html";
   }
   var ask = $("hubask"), cur = null;
-  function closeAsk() { ask.className = ""; $("hubt").style.display = "none"; $("hubtb").style.display = ""; $("hubclose").style.display = ""; $("hubin").value = ""; $("hubem").textContent = ""; }
+  function closeAsk() { ask.className = ""; $("hubt").style.display = "none"; $("hubtb").style.display = ""; $("hubclose").style.display = ""; $("hubclose").textContent = "OK"; $("hubin").value = ""; $("hubem").textContent = ""; }
   function lockedMsg(k) { $("hubmsg").textContent = k === "inn" ? "This place is still asleep. Finish the bakery first!" : "This place is still asleep. Finish the inn first!"; }
   ORDER.forEach(function (k) {
     cards[k].onclick = function () {
@@ -2316,7 +2316,7 @@ window.__SND = SND; window.__BOOT = function () {
     };
   });
   $("hubclose").onclick = closeAsk;
-  $("hubtb").onclick = function () { $("hubt").style.display = "block"; $("hubtb").style.display = "none"; $("hubclose").style.display = "none"; $("hubmsg").textContent = "Teacher: type the password."; setTimeout(function () { try { $("hubin").focus(); } catch (e) {} }, 50); };
+  $("hubtb").onclick = function () { $("hubt").style.display = "block"; $("hubtb").style.display = "none"; $("hubclose").textContent = "Close"; $("hubmsg").textContent = "Teacher: type the password."; setTimeout(function () { try { $("hubin").focus(); } catch (e) {} }, 50); };
   function tryit() {
     var v = ($("hubin").value || "").toLowerCase().replace(/[^a-z]/g, "");
     if (h53(v) === "wvjh9kgfqk") { set("snow_unlock_" + cur, "1"); closeAsk(); paint(); return; }
