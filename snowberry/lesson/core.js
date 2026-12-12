@@ -58,23 +58,53 @@
     x.send();
   }
   L.xhr = xhr;
+  /* une image : 3 essais, puis on continue sans elle ; chaque image n'est demandée qu'une fois (la promesse est gardée dans imgP) */
+  var imgP = {};
+  function loadImg(n) {
+    if (imgP[n]) return imgP[n];
+    var url = BASE + 'img/' + n + (n.indexOf('bg_') === 0 ? '.jpg' : '.webp') + (window.__V ? '?' + window.__V : ''), tries = 0;   /* adresse versionnée : le service worker de Snowberry la garde sur l'appareil */
+    imgP[n] = new Promise(function (res) {
+      (function tryLoad() {
+        var im = new Image();
+        im.onload = function () { L.img[n] = url; L.dim[n] = [im.naturalWidth, im.naturalHeight]; res(); };
+        im.onerror = function () { if (tries++ < 2 && location.protocol !== 'file:') setTimeout(tryLoad, 500 * tries); else { L.failed = (L.failed || 0) + 1; res(); } };
+        im.src = url;
+      })();
+    });
+    return imgP[n];
+  }
+  /* le groupe de départ (avant Play), 6 à la fois, avec la barre de progression */
   L.loadAssets = function (names, onp) {
     return new Promise(function (resolve) {
       var left = names.length, got = 0, tot = names.length;
       if (!left) return resolve();
       var next = 0;
-      function one(n) {
-        var url = BASE + 'img/' + n + (n.indexOf('bg_') === 0 ? '.jpg' : '.webp') + (window.__V ? '?' + window.__V : ''), tries = 0;   /* adresse versionnée : le service worker de Snowberry la garde sur l'appareil */
-        function fin() { left--; got++; if (onp) onp(got / tot); if (next < names.length) one(names[next++]); if (left === 0) resolve(); }
-        (function tryLoad() {
-          var im = new Image();
-          im.onload = function () { L.img[n] = url; L.dim[n] = [im.naturalWidth, im.naturalHeight]; fin(); };
-          im.onerror = function () { if (tries++ < 2 && location.protocol !== 'file:') setTimeout(tryLoad, 500 * tries); else { L.failed = (L.failed || 0) + 1; fin(); } };
-          im.src = url;
-        })();
-      }
+      function one(n) { loadImg(n).then(function () { left--; got++; if (onp) onp(got / tot); if (next < names.length) one(names[next++]); if (left === 0) resolve(); }); }
       for (var i = 0; i < 6 && next < names.length; i++) one(names[next++]);
     });
+  };
+  /* chargement progressif, après Play :
+     L.preload(noms) : met les images en file et les charge en arrière-plan, 3 à la fois, dans l'ordre, sans rien bloquer ;
+     L.need(noms) : promesse tenue quand ces images sont prêtes (tout de suite si elles le sont déjà). Celles qui attendent encore
+     dans la file passent devant. Si l'attente dure, un petit « Loading… » s'affiche ; une image en échec ne bloque jamais.
+     L.need(noms, true) : la même chose, en silence (pour lancer quelque chose quand des images sont arrivées). */
+  var pq = [], pAct = 0, waitN = 0;
+  function pump() {
+    while (pAct < 3 && pq.length) { var n = pq.shift(); if (imgP[n]) continue; pAct++; loadImg(n).then(function () { pAct--; pump(); }); }
+  }
+  L.preload = function (names) { names.forEach(function (n) { if (!imgP[n] && pq.indexOf(n) < 0) pq.push(n); }); pump(); };
+  function waitSign(d) {
+    waitN += d; var w = $('waitld');
+    if (!w && waitN > 0) { w = el('div', '', 'Loading…'); w.id = 'waitld'; w.style.cssText = 'position:absolute;left:50%;bottom:36px;transform:translateX(-50%);z-index:80;color:#fff;font-size:30px;font-weight:700;text-shadow:0 2px 6px #000;pointer-events:none'; $('stage').appendChild(w); }
+    if (w) w.style.display = waitN > 0 ? 'block' : 'none';
+  }
+  L.waits = [];
+  L.need = function (names, quiet) {
+    var t0 = Date.now(), shown = false;
+    var all = Promise.all(names.map(function (n) { var k = pq.indexOf(n); if (k >= 0) pq.splice(k, 1); return loadImg(n); }));
+    if (quiet) return all;
+    var tip = setTimeout(function () { shown = true; waitSign(1); }, 1200);
+    return all.then(function () { clearTimeout(tip); if (shown) waitSign(-1); var ms = Date.now() - t0; if (ms > 150) L.waits.push(ms); });
   };
 
   /* ---------- sons ---------- */

@@ -64,10 +64,16 @@
     ],
     PARTY: [['baumann', 'baumann_base'], ['mei', 'mei_base'], ['rosa', 'rosa_base'], ['lena', 'lena_base'], ['hana', 'hana_base'], ['tom', 'tom_base'], ['leo', 'leo_base'], ['otto', 'otto_base'], ['anna', 'anna_base'], ['lily', 'lily_base'], ['marco', 'marco_cello']],
     rules: [{ id: 'tari_t14' }, { id: 'tari_t15', step: 1 }, { id: 'tari_t16' }],
-    assets: ['bg_village', 'bg_map', 'bg_engine', 'bg_party', 'cabin', 'job1', 'job2', 'job3', 'job4', 'job5',
-      'anna_base', 'anna_radio', 'otto_base', 'otto_blink', 'otto_joy', 'otto_talk', 'otto_hmm', 'leo_base', 'leo_hmm', 'rosa_base', 'baumann_base', 'mei_base', 'lena_base', 'lena_joy',
-      'tompose_walk', 'tompose_radio', 'tompose_wet', 'tompose_thorns', 'tompose_bump', 'tompose_joy', 'weber_base', 'marco_cello']
+    /* chargement progressif : « assets » = la première scène seulement (le village, avant Play) ;
+       chaque phase attend ses images (« sets », cable.js : need), et celles de la phase suivante se chargent pendant la précédente */
+    assets: ['bg_village']
   };
-  ['tom', 'hana', 'lily', 'marco'].forEach(function (c) { ['base', 'blink', 'joy', 'talk', 'hmm'].forEach(function (s) { var n = c + '_' + s; if (window.CAB.assets.indexOf(n) < 0) window.CAB.assets.push(n); }); });
-  ['tom', 'hana', 'lily', 'marco', 'otto'].forEach(function (c) { window.CAB.assets.push(c + '_mouth'); });
+  var spr = function (c) { return ['base', 'blink', 'joy', 'talk', 'hmm', 'mouth'].map(function (s) { return c + '_' + s; }); };
+  window.CAB.sets = {
+    map: ['bg_map', 'anna_base', 'anna_radio', 'tompose_radio', 'tompose_walk', 'tompose_wet', 'tompose_thorns', 'tompose_bump', 'tompose_joy'],
+    repair: ['bg_engine', 'leo_base', 'leo_hmm', 'job1', 'job2', 'job3', 'job4', 'job5'].concat(spr('otto')),
+    ride: ['bg_village', 'cabin'],
+    party: ['bg_party', 'baumann_base', 'mei_base', 'rosa_base', 'lena_base', 'lena_joy', 'leo_base', 'leo_hmm', 'anna_base', 'anna_radio', 'marco_cello', 'weber_base']
+      .concat(spr('otto'), spr('tom'), spr('hana'), spr('lily'))
+  };
 })();

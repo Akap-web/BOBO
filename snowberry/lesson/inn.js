@@ -135,11 +135,19 @@
   }
 
   /* ---------- un client ---------- */
+  /* chargement progressif : les images d'un client (i = 0 à 4 : son accueil, sa chambre et la mini-image des deux chambres),
+     ou celles de la photo finale (i = 5) ; on les attend avant d'entrer dans la scène, et on charge déjà celles du suivant */
+  var musOn = false;
+  function setFor(i) {
+    if (i >= I.guests.length) { var f = ['bg_inn_night']; ['tom', 'clara', 'hana', 'marco', 'lily'].forEach(function (c) { f = f.concat(I.sprites(c)); }); return f; }
+    var g = I.guests[i]; return [g.time === 'pm' ? 'bg_reception_day' : 'bg_reception_eve', 'bg_room_view', 'bg_room_quiet'].concat(I.sprites(g.id));
+  }
   async function guest(g, i) {
     busy = true;
+    await L.need(setFor(i)); L.preload(setFor(i + 1));
     L.clearActors(); L.bg(g.time === 'pm' ? 'reception_day' : 'reception_eve', true); $('card').style.display = 'none';
     /* musique : le thème de Marco pour sa visite (réception puis chambre), sinon l'ambiance du moment (le soir : inn_eve, et inn_day tant qu'elle n'existe pas) */
-    L.music(g.id === 'marco' ? 'marco_theme' : (g.time === 'pm' ? 'inn_day' : 'inn_eve'), { fallback: 'inn_day' });
+    musOn = true; L.music(g.id === 'marco' ? 'marco_theme' : (g.time === 'pm' ? 'inn_day' : 'inn_eve'), { fallback: 'inn_day' });
     L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 });
     var A = L.actor(g.id, { name: g.id, x: 638, y: 1131, h: 835 }); A.el.classList.add('enter'); L.play('bell');
     await L.fade(false); await L.sleep(500);
@@ -184,6 +192,7 @@
 
   /* ---------- final : la photo devant l'auberge ---------- */
   async function finale() {
+    await L.need(setFor(I.guests.length));
     L.clearActors(); $('card').style.display = 'none'; L.bg('inn_night', true); L.music('inn_night', { fallback: 'inn_night' }); await L.fade(false);
     await L.say('tari_t9', { who: 'tari', silent: false });
     await L.say('tari_t10', { who: 'tari' });
@@ -215,7 +224,11 @@
     LF = /[?&]lf=1/.test(location.search) || (L.hasVoice('sophia_q_last1') && L.hasVoice('sophia_q_name2'));
     if (LF) { I.Q.last = I.QLF.last; I.Q.name = I.QLF.name; I.ROWS = ['spell', 'name', 'nights', 'alone', 'bf', 'view', 'else_']; }
     L.bg('reception_day', true);
-    L.music('inn_day'); L.musicPrefetch(['inn_day', 'marco_theme']);
+    /* chargement progressif : les images du premier client (puis du suivant) arrivent pendant l'intro ;
+       la musique ne démarre qu'une fois celles du premier client là, pour ne pas leur prendre la connexion */
+    var p0 = L.load('inn_prog', 0); if (p0 >= 5) p0 = 0;
+    L.preload(setFor(p0)); L.preload(setFor(p0 + 1));
+    L.need(setFor(p0), true).then(function () { if (!musOn) { musOn = true; L.music('inn_day'); } L.musicPrefetch(['inn_day', 'marco_theme']); });
     L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 });
     if (!L.load('inn_rules', 0)) {
       var inK = false;
