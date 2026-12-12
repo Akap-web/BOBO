@@ -21,6 +21,7 @@
     help: S('<path d="M22 24c0-6 4-10 10-10s10 4 10 9c0 7-9 7-9 15"/><circle cx="33" cy="52" r="1.5" fill="currentColor"/>'),
     ear: S('<path d="M10 42V32a22 22 0 0 1 44 0v10"/><rect x="7" y="38" width="13" height="19" rx="5"/><rect x="44" y="38" width="13" height="19" rx="5"/>'),
     mic: S('<rect x="23" y="8" width="18" height="30" rx="9"/><path d="M14 30c0 11 8 18 18 18s18-7 18-18M32 48v10M22 58h20"/>'),
+    ffwd: S('<path d="M10 16l20 16-20 16zM34 16l20 16-20 16z" fill="currentColor"/>'),
     speaker: S('<path d="M10 25h10l14-11v36L20 39H10z"/><path d="M42 22c5 6 5 14 0 20M48 16c9 10 9 22 0 32"/>'),
     name: S('<circle cx="32" cy="22" r="11"/><path d="M10 56c2-14 10-20 22-20s20 6 22 20"/>'),
     letters: S('<path d="M6 46 18 14l12 32M10 36h16"/><path d="M36 14h10a8 8 0 0 1 0 16H36zM36 30h12a8 8 0 0 1 0 16H36z"/>'),
@@ -256,16 +257,16 @@
     x = Math.max(20, Math.min(1580 - w, x)); b.style.left = x + 'px'; b.style.top = y + 'px';
   }
   /* ---------- voix « à la radio » : quand L.radio[qui] vaut 1, sa voix passe par un talkie-walkie
-     (bande étroite 450-3200 Hz, médiums poussés, légère saturation, petit grésillement au début et à la fin) ---------- */
+     (bande étroite 750-3200 Hz, un peu moins fort que les autres voix, médiums poussés, légère saturation, petit grésillement au début et à la fin) ---------- */
   L.radio = {};
   var radioIn = null;
   function radioChain() {
     if (radioIn) return radioIn;
     function f(type, hz, q, g) { var b = AC.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = q; if (g) b.gain.value = g; return b; }
-    var n = [f('highpass', 450, .8), f('highpass', 450, .8), f('peaking', 1700, 1.2, 6)], ws = AC.createWaveShaper(), cv = new Float32Array(1024);
+    var n = [f('highpass', 750, .8), f('highpass', 750, .8), f('peaking', 1700, 1.2, 6)], ws = AC.createWaveShaper(), cv = new Float32Array(1024);
     for (var i = 0; i < 1024; i++) { var x = i / 512 - 1; cv[i] = Math.tanh(2.5 * x) / Math.tanh(2.5); }
     ws.curve = cv; n.push(ws, f('lowpass', 3200, .9), f('lowpass', 3200, .9));
-    var g = AC.createGain(); g.gain.value = 0.95; n.push(g);
+    var g = AC.createGain(); g.gain.value = 0.7; n.push(g);
     for (var k = 0; k < n.length - 1; k++) n[k].connect(n[k + 1]);
     g.connect(gVoice); radioIn = n[0]; return radioIn;
   }
@@ -552,8 +553,43 @@
       if (h53(v) !== TEACHER_HASH) { $('tpm').textContent = 'No.'; return; }
       var x = $('tpx'); x.innerHTML = '<label>Show the guests\' words (test only) <input type="checkbox" id="tpc"></label>';
       $('tpc').checked = !!L.vol.caps; $('tpc').onchange = function () { L.vol.caps = this.checked ? 1 : 0; L.setVol(); };
+      var sk = el('label', '', 'Skip button &#9654;&#9654; (test only) <input type="checkbox" id="tpk">'); x.appendChild(sk);
+      $('tpk').checked = !!L.vol.skip; $('tpk').onchange = function () { L.vol.skip = this.checked ? 1 : 0; L.setVol(); skipBtn(); };
       L.tpHooks.forEach(function (f) { f(x); });
     };
+  }
+  /* ---------- professeur : bouton « passer » (case du panneau, pour tester vite). Chaque appui coupe la phrase en cours ;
+     si un exercice attend, il y répond juste à la place de l'élève (mêmes gestes qu'elle : tuiles, choix, lettres, « I said it! »). ---------- */
+  function qs(sel) { return document.querySelector(sel); }
+  function qa(sel) { return [].slice.call(document.querySelectorAll(sel)); }
+  function clickV(sel, v) { var e = qs(sel + '[data-v="' + v + '"]'); if (e) e.click(); }
+  L.skip = function () {
+    var c = L.cur || {}, t = c.type;
+    L.stopVoice();
+    var rs = $('rskip'); if (rs && !rs.classList.contains('hide') && rs.offsetParent) { rs.click(); return; }
+    var rn = qs('.roomnext'); if (rn) { rn.click(); return; }
+    if (t === 'build') {
+      qa('#panel .slot.fill').forEach(function (e) { if (!e.classList.contains('lock')) e.click(); });
+      var sl = qa('#panel .slot');
+      c.words.forEach(function (w, i) {
+        if (sl[i] && sl[i].classList.contains('lock')) return;
+        var tl = qa('#panel .tray .tile').filter(function (e) { return e.textContent === w && !e.classList.contains('used'); })[0]; if (tl) tl.click();
+      });
+      setTimeout(function () { $('check').click(); }, 80);
+    } else if (t === 'spell') {
+      for (var i = 0; i < c.target.length + 2; i++) clickV('.key', '<');
+      c.target.split('').forEach(function (ch) { clickV('.key', ch === ' ' ? '_' : ch); });
+      setTimeout(function () { $('check').click(); }, 80);
+    } else if (t === 'listen' || t === 'follow' || t === 'sayit') { var m = $('mic'); m.classList.remove('dis'); m.onclick(); }
+    else if (t === 'choice') clickV('.choice', c.answer);
+    else if (t === 'rows') { var r = $('row_' + c.avail[0]); if (r) r.click(); }
+    else if (t === 'find') clickV('.hotb', c.answer);
+    else if (t === 'job') clickV('.jobcard', c.answer);
+    else if (t === 'fav') { var f = qs('.choice.fav'); if (f) f.click(); }
+  };
+  function skipBtn() {
+    var b = $('tskip'); if (!b) { b = el('button', 'cst', L.icons.ffwd); b.id = 'tskip'; b.setAttribute('aria-label', 'Skip'); b.onclick = function (e) { e.stopPropagation(); L.skip(); }; $('stage').appendChild(b); }
+    b.style.display = L.vol.skip ? 'flex' : 'none';
   }
   L.openTP = function () { var t = $('tp'); if (!t.innerHTML) buildTP(); t.style.display = t.style.display === 'block' ? 'none' : 'block'; };
 
@@ -570,6 +606,7 @@
       '<div id="boot" class="screen"><h1>' + cfg.title + '</h1><h2>' + cfg.subtitle + '</h2><div class="barwrap"><div id="bootbar"></div></div><div id="bootpct">Loading… 0%</div><button id="bootgo" class="btn hide">▶ Play</button></div>';
     $('home').onclick = function () { location.href = 'snowberry.html'; };
     $('gear').onclick = function () { L.openTP(); };
+    skipBtn();
     $('help').onclick = function () { if (L.help) L.help(); };
     fit();
     var vix = L.loadVoiceIndex(), mix = L.loadMusicIndex();

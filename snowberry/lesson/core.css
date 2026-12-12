@@ -278,3 +278,6 @@ html,body{margin:0;height:100%;background:#2b1d14;overflow:hidden;font-family:-a
 .tomz.talk .tzin{animation:tztalk .5s ease-in-out infinite alternate}
 @keyframes tzpop{0%{-webkit-transform:scale(.9);transform:scale(.9)}100%{-webkit-transform:scale(1);transform:scale(1)}}
 @keyframes tztalk{0%{border-color:#7a4b2a}100%{border-color:#e0832e}}
+/* professeur : bouton « passer » à gauche de la roue dentée (seulement si la case du panneau est cochée) */
+#tskip{right:92px;top:14px;width:62px;height:62px;background:#e8f3e0;border-color:#3f6e3a;color:#3f6e3a}
+#tskip svg{width:34px;height:34px}
