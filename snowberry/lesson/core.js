@@ -286,7 +286,7 @@
     var n = [f('highpass', 750, .8), f('highpass', 750, .8), f('peaking', 1700, 1.2, 6)], ws = AC.createWaveShaper(), cv = new Float32Array(1024);
     for (var i = 0; i < 1024; i++) { var x = i / 512 - 1; cv[i] = Math.tanh(2.5 * x) / Math.tanh(2.5); }
     ws.curve = cv; n.push(ws, f('lowpass', 3200, .9), f('lowpass', 3200, .9));
-    var g = AC.createGain(); g.gain.value = 0.7; n.push(g);
+    var g = AC.createGain(); g.gain.value = 0.55; n.push(g);   /* volume du talkie-walkie (0,7 avant : un peu trop fort) */
     for (var k = 0; k < n.length - 1; k++) n[k].connect(n[k + 1]);
     g.connect(gVoice); radioIn = n[0]; return radioIn;
   }

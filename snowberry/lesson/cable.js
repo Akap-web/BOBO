@@ -47,7 +47,7 @@
     });
   }
   async function walk(pts) {
-    tomSet('walk'); var iv = L.fast ? null : setInterval(function () { L.play('step'); }, 320); tomBob(true);
+    tomSet('walk'); var iv = L.fast ? null : setInterval(function () { L.play('step'); }, 230);   /* pas rapprochés : il avance vite, comme s'il courait */ tomBob(true);
     for (var i = 1; i < pts.length; i++) await move(pts[i - 1], pts[i]);
     if (iv) clearInterval(iv); tomBob(false);
   }
@@ -291,6 +291,7 @@
     await L.say('tari_t19', { who: 'tari' });
     await sayBuild(C.TOAST.thanks); cheerAll(); await L.sleep(900);
     await sayBuild(C.TOAST.wonderful); await L.sleep(500);
+    await L.say('rosa_fav', { who: 'rosa' });   /* « What was your favourite moment, Sophia? » (tant que la voix n'est pas enregistrée : la bulle seule, le temps de la lire) */
     var f = await chooseFav(); L.panel(null);
     await sayBuild(f); cheerAll(); await L.sleep(700);
     await sayBuild(C.TOAST.back); cheerAll(); await L.sleep(900);
