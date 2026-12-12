@@ -85,7 +85,7 @@
     L.bg('village', true); var bd = $('bgwrap').lastChild; bd.style.transition = 'transform 22s linear'; bd.style.transformOrigin = '45% 60%'; setTimeout(function () { bd.style.transform = 'scale(1.18)'; }, 50);
     await L.say('tari_t11', { who: 'tari' }); await L.say('tari_t12', { who: 'tari' }); await L.say('tari_t13', { who: 'tari' });
     await L.fade(true); await L.need(C.sets.map); L.preload(C.sets.repair); L.bg('map', true); var fog = el('div'); fog.id = 'fog'; fog.style.setProperty('--fx', '-60%'); $('stage').insertBefore(fog, $('actors')); $('actors').style.zIndex = 6;   /* Anna et Tom restent nets, devant le brouillard */ await L.fade(false);
-    var an = L.actor('anna', { name: 'anna', x: 1515, y: 900, h: 520 });   /* au premier plan, à droite, comme devant nous */ an.set('radio'); an.el.classList.add('enter');
+    var an = L.actor('anna', { name: 'anna', x: 1515, y: 900, h: 520 });   /* au premier plan, à droite, comme devant nous */ an.pose = 'radio'; an.set('radio');   /* elle parle à Tom dans sa radio : elle la garde après chaque phrase */ an.el.classList.add('enter');
     await L.say('anna_a1', { who: 'anna' }); await L.say('anna_a2', { who: 'anna' }); await L.say('anna_a3', { who: 'anna' });
     L.play('whoosh'); await L.say('tom_lost1', { who: 'tom' });
     await L.say('tom_lost2', { who: 'tom' });
