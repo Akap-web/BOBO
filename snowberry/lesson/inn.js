@@ -200,7 +200,7 @@
     var K = L.actor('guest', { name: g.id, x: 1010, y: 885, h: 620 }); K.set('joy'); K.el.classList.add('enter'); L.play('whoosh');
     /* la clef, retournée vers la serrure de la porte de droite, tout près d'elle et à sa taille (pointe juste avant le trou) */
     var kh = g.room === 'view' ? [1523, 611] : [1448, 658];
-    var k = el('img', 'keyfx room'); k.src = L.img.key; k.style.left = (kh[0] - 118) + 'px'; k.style.top = (kh[1] - 89) + 'px'; $('stage').appendChild(k);
+    var k = el('img', 'keyfx room'); k.src = L.img.key; k.style.left = (kh[0] - 116) + 'px'; k.style.top = (kh[1] - 18) + 'px';   /* le bout de la clef (tournée à l'horizontale) juste devant le trou */ $('stage').appendChild(k);
     await L.fade(false); L.sparks(1010, 470, 18); L.play('cheer');
     /* un bouton pour quitter la chambre : l'élève regarde tant qu'elle veut */
     var nb = el('button', 'btn go roomnext', 'Continue &#10140;'); $('stage').appendChild(nb);

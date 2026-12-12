@@ -153,7 +153,7 @@
 
   /* ---------- phase 3 : la cabine, puis la fête ---------- */
   async function ride() {
-    await L.fade(true); await L.need(C.sets.ride); L.preload(C.sets.party); L.clearActors(); L.bg('village', true);
+    await L.fade(true); await L.need(C.sets.ride); L.preload(C.sets.party); L.musicPrefetch(['marco_song']); L.clearActors(); L.bg('village', true);
     /* la cabine descend le câble avant comme dans l'ouverture de la boulangerie (mêmes points, même taille, même pince
        qui suit la pente du câble) et entre dans la gare : un morceau du décor découpé par cab_house passe devant elle */
     var bd = $('bgwrap').lastChild, d = L.dim.bg_village || [1920, 1072], s = Math.max(1600 / d[0], 900 / d[1]);
@@ -247,7 +247,7 @@
     await L.fade(true); await L.need(C.sets.party); L.clearActors(); L.bg('party', true);
     $('stage').classList.add('ptop');   /* sur ce tableau, le bandeau des tuiles est en haut : les personnages sont sur la place, en bas */
     C.PARTY.forEach(function (p, n) { var a = L.actor(p[0], { name: p[1] === 'marco_cello' ? 'marco_cello' : p[0], x: p[2], y: p[3], h: Math.round(C.PERSP.k * (p[3] - C.PERSP.horizon) * (p[4] || 1)) }); a.el.style.zIndex = p[3]; a.el.classList.add('enter'); a.el.style.animationDelay = (n * 0.08) + 's'; });
-    await L.fade(false); L.play('cheer'); var fw = fireworks();
+    await L.fade(false); L.play('cheer'); var fw = fireworks(); L.music('marco_song');   /* la chanson de Marco en boucle pendant toute la fête */
     await L.say('tari_t19', { who: 'tari' });
     await sayBuild(C.TOAST.thanks); cheerAll(); await L.sleep(900);
     await sayBuild(C.TOAST.wonderful); await L.sleep(500);
@@ -259,7 +259,10 @@
       var cake = b[1] === 'rosa_r1' ? showCake() : null;
       await L.say(b[1], { who: b[0] });
       if (cake) { await L.sleep(L.fast ? 10 : 1300); cakeOff(cake); }
-      if (b[0] === 'marco') { L.play('song'); await L.sleep(L.fast ? 10 : 4600); }
+      if (b[0] === 'marco') {   /* c'est Marco qui joue : sa chanson monte quelques secondes, il se balance avec son violoncelle */
+        if (L.musicNow() === 'marco_song') { L.musicBoost(true); if (a) a.el.classList.add('bob'); await L.sleep(L.fast ? 10 : 7000); L.musicBoost(false); if (a) a.el.classList.remove('bob'); }
+        else { L.play('song'); await L.sleep(L.fast ? 10 : 4600); }
+      }
     }
     await L.say('tari_t20', { who: 'tari' }); await L.say('tari_t21', { who: 'tari' }); fw.finale();
     L.save('cable_phase', 3); L.save('cable_done', 1);
