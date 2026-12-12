@@ -183,7 +183,13 @@
     await giveKey(g); await L.sleep(300);
     await reveal(g);
     L.save('inn_prog', i + 1);
-    if (i === 1) { await L.say('weber_w5', { who: 'weber' }); }
+    if (i === 1) {   /* Mr Weber sort de sa cuisine et vient au comptoir, à la place des clients, féliciter Sophia (avant : sur l'écran noir) */
+      L.clearActors(); L.bg(g.time === 'pm' ? 'reception_day' : 'reception_eve', true);
+      var W = L.actor('weber', { name: 'weber', x: 638, y: 1131, h: 835 }); W.el.classList.add('enter');
+      await L.fade(false); await L.sleep(400);
+      await L.say('weber_w5', { who: 'weber' });
+      await L.sleep(L.fast ? 10 : 700); await L.fade(true); L.clearActors();
+    }
   }
   /* la clef : elle apparaît sur le comptoir, puis Sophia la donne au client */
   async function giveKey(g) {
