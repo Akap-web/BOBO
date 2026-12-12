@@ -9,19 +9,20 @@
     T: T,
     /* points en coordonnées de la scène 1600 x 900, sur la carte bg_map */
     P: {
-      bench: [1115, 265], rock: [1295, 515], thorns: [1395, 520], lake: [1040, 572], lakein: [1090, 632], bridge: [955, 560], under: [946, 570],
+      bench: [1115, 265], rock: [1295, 515], thorns: [1395, 520], lake: [1060, 546], lakein: [1085, 612], bridge: [955, 560], under: [946, 570],
       path: [880, 570], along: [780, 660], loop: [850, 690], far: [650, 578], mid: [790, 584], station: [552, 561]
     },
     SEG: {
       bench_rock: [[1115, 265], [1160, 282], [1230, 292], [1300, 312], [1365, 335], [1405, 365], [1405, 400], [1370, 440], [1335, 478], [1295, 515]],
       rock_thorns: [[1295, 515], [1335, 505], [1395, 520]],
-      rock_lake: [[1295, 515], [1240, 545], [1180, 553], [1110, 562], [1040, 572]],
-      lake_lakein: [[1040, 572], [1065, 600], [1090, 632]],
-      lake_bridge: [[1040, 572], [995, 582], [955, 562]],
+      /* Tom reste sur le chemin de terre au-dessus du lac (l'ancien tracé longeait la rive, les pieds dans l'eau) */
+      rock_lake: [[1295, 515], [1265, 530], [1235, 541], [1180, 543], [1120, 544], [1060, 546]],
+      lake_lakein: [[1060, 546], [1068, 580], [1085, 612]],
+      lake_bridge: [[1060, 546], [1030, 550], [1000, 556], [975, 561], [955, 562]],
       bridge_under: [[955, 560], [946, 570]],
       bridge_path: [[955, 560], [920, 558], [880, 570]],
       path_far: [[880, 570], [800, 585], [720, 580], [650, 578]],
-      path_along: [[880, 570], [830, 620], [780, 660], [800, 700], [860, 690], [850, 640], [820, 600]],
+      path_along: [[880, 570], [850, 584], [815, 592], [785, 604], [765, 618], [745, 608], [760, 595], [790, 588], [830, 582], [855, 577]],   /* il tourne en rond sur la rive, sans traverser la rivière */
       far_mid: [[650, 578], [720, 580], [790, 584]],
       far_station: [[650, 578], [610, 566], [552, 561]]
     },
@@ -69,8 +70,8 @@
        Personne sur la fontaine (bassin : x 680-880, y 735-825) ; ceux de devant ne cachent pas ceux du fond. */
     PERSP: { horizon: 450, k: 0.466 },
     PARTY: [['baumann', 'baumann_base', 190, 875], ['mei', 'mei_base', 470, 785], ['rosa', 'rosa_base', 330, 878], ['lena', 'lena_base', 560, 880],
-      ['hana', 'hana_base', 620, 725], ['tom', 'tom_base', 912, 805], ['leo', 'leo_base', 990, 722], ['otto', 'otto_base', 1215, 750],
-      ['anna', 'anna_base', 1130, 745], ['lily', 'lily_base', 1060, 880], ['marco', 'marco_cello', 1420, 880, 0.8]],
+      ['hana', 'hana_base', 590, 770], ['tom', 'tom_base', 912, 805], ['leo', 'leo_base', 1000, 762], ['otto', 'otto_base', 1290, 800],
+      ['anna', 'anna_base', 1120, 790], ['lily', 'lily_base', 1060, 880], ['marco', 'marco_cello', 1420, 880, 0.8]],   /* tous les pieds sur les pavés libres : ni chaise, ni marche, ni banc, ni pot de fleurs */
     /* le câble avant de la vue du village, le même que dans l'ouverture de la boulangerie (snowberry.html, CABLES.c2) :
        coordonnées de la carte 2752 x 1536 ; la cabine le descend jusque dans la gare */
     CABLE: [[1500, -123], [1420, -49], [1360, 6], [1320, 43], [1280, 80], [1240, 118], [1200, 157], [1160, 196], [1120, 236], [1080, 276], [1040, 317], [1000, 358], [960, 400],
@@ -85,7 +86,7 @@
     map: ['bg_map', 'anna_base', 'anna_radio', 'tompose_radio', 'tompose_walk', 'tompose_wet', 'tompose_thorns', 'tompose_bump', 'tompose_joy'],
     repair: ['bg_engine', 'leo_base', 'leo_hmm', 'job1', 'job2', 'job3', 'job4', 'job5'].concat(spr('otto')),
     ride: ['bg_village', 'cab_body', 'cab_top', 'cab_house'],
-    party: ['bg_party', 'baumann_base', 'mei_base', 'rosa_base', 'lena_base', 'lena_joy', 'leo_base', 'leo_hmm', 'anna_base', 'anna_radio', 'marco_cello', 'weber_base']
+    party: ['bg_party', 'baumann_base', 'mei_base', 'rosa_base', 'lena_base', 'lena_joy', 'leo_base', 'leo_hmm', 'anna_base', 'anna_radio', 'marco_cello', 'weber_base', 'cake']
       .concat(spr('otto'), spr('tom'), spr('hana'), spr('lily'))
   };
 })();
