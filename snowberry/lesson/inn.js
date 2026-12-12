@@ -4,7 +4,7 @@
   var ICON = { name: 'name', spell: 'letters', nights: 'moon', alone: 'two', bf: 'clock', view: 'view', else_: 'chat' };
   var sfx = function (r) { return r.replace('_', ''); };
   var busy = false, LF = false;
-  var AUTO = 0;   /* nombre de premiers clients pour qui la voix lit la question AVANT la construction (0 = jamais : c'est le « ? » qui la donne) */
+  var AUTO = 0;   /* nombre de premiers clients pour qui la voix lit la question AVANT la construction (0 = jamais : c'est le haut-parleur au début de la ligne qui la donne) */
 
   function rowVal(row, html, isText) { var v = $('v_' + row); if (isText) v.textContent = html; else v.innerHTML = html; }
 
@@ -248,8 +248,7 @@
     var p0 = L.load('inn_prog', 0); if (p0 >= 5) p0 = 0;
     L.preload(setFor(p0)); L.preload(setFor(p0 + 1));
     L.need(setFor(p0), true).then(function () { if (!musOn) { musOn = true; L.music('inn_day'); } L.musicPrefetch(['inn_day', 'marco_theme']); });
-    L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 });
-    if (!L.load('inn_rules', 0)) {
+    if (!L.load('inn_rules', 0)) {   /* la réception est vide au début : Mr Weber est dans sa cuisine */
       var inK = false;
       for (var q = 0; q < I.story.length; q++) {
         /* Mr Weber parle depuis sa cuisine (« I'm very busy in the kitchen ») : on y va pour ses quatre phrases */

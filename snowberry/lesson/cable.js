@@ -9,10 +9,19 @@
   function tomMake(x, y, pose) {
     var e = el('div', 'tomm'); e.style.height = th(y) + 'px'; var im = el('img'); e.appendChild(im); $('actors').appendChild(e);
     T = { el: e, im: im, x: x, y: y, pose: pose || 'radio', flip: false };
-    var shim = L.actors.tom = { cx: x, top: y - th(y), talk: function (on) { if (on) im.classList.add('bob'); else im.classList.remove('bob'); }, set: function () {}, mood: function () {}, remove: function () { e.remove(); delete L.actors.tom; T = null; } };
+    /* gros plan : sur la carte Tom est tout petit, ses expressions sont doublées dans une bulle en haut à gauche, à droite de l'accueil */
+    var z = el('div', 'tomz'), zi = el('div', 'tzin'), zim = el('img'); zi.appendChild(zim); z.appendChild(zi); $('stage').appendChild(z); T.z = z; T.zim = zim;
+    var shim = L.actors.tom = { cx: x, top: y - th(y), talk: function (on) { if (on) { im.classList.add('bob'); z.classList.add('talk'); } else { im.classList.remove('bob'); z.classList.remove('talk'); } }, set: function () {}, mood: function () {}, remove: function () { e.remove(); z.remove(); delete L.actors.tom; T = null; } };
     tomSet(T.pose); place(x, y);
   }
-  function tomSet(p) { if (!T) return; T.pose = p; T.im.src = L.img['tompose_' + p]; T.im.style.transform = T.flip ? 'scaleX(-1)' : ''; }
+  /* centre du gros plan dans chaque image de pose (en pixels de l'image, hauteur 620) : la tête et le haut du corps */
+  var ZF = { radio: [114, 62], walk: [202, 52], thorns: [240, 58], wet: [66, 60], bump: [124, 93], joy: [200, 83] };
+  function tomSet(p) {
+    if (!T) return; T.pose = p; T.im.src = L.img['tompose_' + p]; T.im.style.transform = T.flip ? 'scaleX(-1)' : '';
+    var f = ZF[p] || ZF.radio, k = 0.73;   /* 260 px de l'image dans un cadre de 190 px */
+    T.zim.src = L.img['tompose_' + p]; T.zim.style.left = Math.round(95 - f[0] * k) + 'px'; T.zim.style.top = Math.round(95 - (f[1] + 60) * k) + 'px';
+    T.z.classList.remove('pz'); void T.z.offsetWidth; T.z.classList.add('pz');
+  }
   function place(x, y) {
     if (!T) return; T.x = x; T.y = y; T.el.style.left = x + 'px'; T.el.style.top = y + 'px'; T.el.style.height = th(y) + 'px';
     var a = L.actors.tom; if (a) { a.cx = x; a.top = y - th(y); }
@@ -111,6 +120,7 @@
         d.onclick = function () { L.play('tap'); d.classList.add('pick'); L.cur = { type: 'idle' }; L.setHelp(null); res(n); }; row.appendChild(d);
       });
       L.panel(box); L.cur = { type: 'job', answer: done + 1 };
+      L.setReplay(function () { L.say('otto_o2', { who: 'otto' }); });
       L.setHelp(function () { L.helpLevel++; L.say('otto_o2', { who: 'otto' }); });
     });
   }
@@ -180,11 +190,64 @@
       L.panel(box); L.cur = { type: 'fav' };
     });
   }
+  /* ---------- feu d'artifice dans le ciel de la fête : dessiné par le code, sur un canvas entre le décor et les personnages.
+     Pas de nouvelle fusée pendant que le bandeau des tuiles est ouvert (pour ne pas distraire), pas de « boum » pendant qu'une voix parle. ---------- */
+  function fireworks() {
+    var W = 1600, H = 470, cv = el('canvas', 'fwx'); cv.width = W; cv.height = H; $('actors').appendChild(cv);
+    var g = cv.getContext('2d'), sp = [], rk = [], wait = 700, last = 0;
+    var COL = [[255, 214, 94], [255, 110, 110], [126, 224, 255], [185, 140, 255], [141, 255, 154], [255, 157, 226], [255, 250, 235]];
+    var ZONES = [[90, 640, 60, 220], [760, 1400, 40, 105], [1440, 1560, 60, 190]];   /* le ciel libre : à gauche, au-dessus de l'auberge, à droite */
+    function col() { return COL[Math.floor(Math.random() * COL.length)]; }
+    function launch(big) {
+      var z = ZONES[Math.random() < 0.5 ? 0 : (Math.random() < 0.65 ? 1 : 2)], tx = z[0] + Math.random() * (z[1] - z[0]), ty = z[2] + Math.random() * (z[3] - z[2]);
+      rk.push({ sx: tx + Math.random() * 80 - 40, tx: tx, ty: ty, t: 0, d: 850 + Math.random() * 300, big: big, c: col() });
+    }
+    function burst(r) {
+      var n = r.big ? 110 : 80, v0 = r.big ? 4.4 : 3.5, c2 = col();
+      for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2 + Math.random() * 0.12, v = v0 * (0.55 + Math.random() * 0.45); sp.push({ x: r.tx, y: r.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.010 + Math.random() * 0.008, c: Math.random() < 0.3 ? c2 : r.c }); }
+      if (!L._fin) L.play('boom', r.big);
+    }
+    function frame(now) {
+      if (!cv.parentNode) return;
+      var dt = last ? Math.min(50, now - last) : 16.7, k = dt / 16.7; last = now;
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,' + Math.min(1, 0.2 * k).toFixed(3) + ')'; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'lighter';
+      wait -= dt; if (wait <= 0 && !$('panel').classList.contains('on')) { launch(false); wait = 1200 + Math.random() * 1600; }
+      for (var i = rk.length - 1; i >= 0; i--) {
+        var r = rk[i]; r.t += dt; var p = Math.min(1, r.t / r.d), e = 1 - Math.pow(1 - p, 2.2), x = r.sx + (r.tx - r.sx) * e, y = H + (r.ty - H) * e;
+        g.fillStyle = 'rgba(255,225,170,.95)'; g.fillRect(x - 1.5, y - 2, 3, 4);
+        if (p >= 1) { burst(r); rk.splice(i, 1); }
+      }
+      for (var j = sp.length - 1; j >= 0; j--) {
+        var s = sp[j]; s.x += s.vx * k; s.y += s.vy * k; s.vy += 0.045 * k; s.vx *= Math.pow(0.985, k); s.vy *= Math.pow(0.985, k); s.life -= s.dec * k;
+        if (s.life <= 0) { sp.splice(j, 1); continue; }
+        g.fillStyle = 'rgba(' + s.c[0] + ',' + s.c[1] + ',' + s.c[2] + ',' + s.life.toFixed(2) + ')'; g.fillRect(s.x - 2, s.y - 2, 4, 4);
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    return { finale: function () { for (var i = 0; i < 7; i++) setTimeout(function () { launch(true); }, i * 420); } };
+  }
+  /* ---------- le gâteau de Rosa : il apparaît au-dessus de sa bulle pendant « This cake is for you », puis vient vers Sophia ---------- */
+  function showCake() {
+    var c = el('img', 'cakefx'); c.src = L.img.cake; $('stage').appendChild(c);
+    var t0 = Date.now();
+    (function place() {
+      var b = $('bubble');
+      if (b.style.display === 'block' && b.style.opacity !== '0') {
+        c.style.left = Math.round(b.offsetLeft + b.offsetWidth / 2 - 100) + 'px'; c.style.top = Math.max(12, b.offsetTop - 214) + 'px';
+        void c.offsetWidth; c.className = 'cakefx on'; L.play('pop'); return;
+      }
+      if (Date.now() - t0 < 5000) requestAnimationFrame(place); else { c.style.left = '230px'; c.style.top = '250px'; c.className = 'cakefx on'; }
+    })();
+    return c;
+  }
+  function cakeOff(c) { c.className = 'cakefx off'; setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 700); }
   async function party() {
     await L.fade(true); await L.need(C.sets.party); L.clearActors(); L.bg('party', true);
     $('stage').classList.add('ptop');   /* sur ce tableau, le bandeau des tuiles est en haut : les personnages sont sur la place, en bas */
     C.PARTY.forEach(function (p, n) { var a = L.actor(p[0], { name: p[1] === 'marco_cello' ? 'marco_cello' : p[0], x: p[2], y: p[3], h: Math.round(C.PERSP.k * (p[3] - C.PERSP.horizon) * (p[4] || 1)) }); a.el.style.zIndex = p[3]; a.el.classList.add('enter'); a.el.style.animationDelay = (n * 0.08) + 's'; });
-    await L.fade(false); L.play('cheer');
+    await L.fade(false); L.play('cheer'); var fw = fireworks();
     await L.say('tari_t19', { who: 'tari' });
     await sayBuild(C.TOAST.thanks); cheerAll(); await L.sleep(900);
     await sayBuild(C.TOAST.wonderful); await L.sleep(500);
@@ -193,9 +256,12 @@
     await sayBuild(C.TOAST.back); cheerAll(); await L.sleep(900);
     for (var i = 0; i < C.BYE.length; i++) {
       var b = C.BYE[i], a = L.actors[b[0]]; if (a) { a.hop(); a.set('joy'); }
-      await L.say(b[1], { who: b[0] }); if (b[0] === 'marco') { L.play('song'); await L.sleep(L.fast ? 10 : 4600); }
+      var cake = b[1] === 'rosa_r1' ? showCake() : null;
+      await L.say(b[1], { who: b[0] });
+      if (cake) { await L.sleep(L.fast ? 10 : 1300); cakeOff(cake); }
+      if (b[0] === 'marco') { L.play('song'); await L.sleep(L.fast ? 10 : 4600); }
     }
-    await L.say('tari_t20', { who: 'tari' }); await L.say('tari_t21', { who: 'tari' });
+    await L.say('tari_t20', { who: 'tari' }); await L.say('tari_t21', { who: 'tari' }); fw.finale();
     L.save('cable_phase', 3); L.save('cable_done', 1);
     var h = el('button', 'btn endhome cst', L.icons.home); h.onclick = function () { location.href = 'snowberry.html'; }; $('stage').appendChild(h);
   }

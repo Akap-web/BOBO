@@ -132,6 +132,12 @@
     var s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 1500; s.buffer = b; g.gain.value = v || 0.2;
     s.connect(f); f.connect(g); g.connect(gSfx); s.start(AC.currentTime + t0);
   }
+  /* feu d'artifice : un coup sourd (bruit filtré dans les graves), puis quelques petits crépitements */
+  function thump(v, d) {
+    if (!AC) return; var n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), c = b.getChannelData(0); for (var i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); f.type = 'lowpass'; f.frequency.value = 300; s.buffer = b; g.gain.value = v;
+    s.connect(f); f.connect(g); g.connect(gSfx); s.start(AC.currentTime);
+  }
   L.sfx = {
     tap: function () { tone(660, 0, 0.07, 'triangle', 0.25); },
     put: function () { tone(440, 0, 0.09, 'triangle', 0.3, 520); },
@@ -152,6 +158,7 @@
     motor: function (d) { d = d || 2.4; tone(60, 0, d, 'sawtooth', 0.12, 140); tone(90, 0, d, 'square', 0.05, 210); },
     cheer: function () { [392, 523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.5, 'triangle', 0.2); }); },
     song: function () { var m = [[392, 0.5], [523, 0.5], [659, 0.5], [784, 1], [659, 0.5], [523, 0.5], [587, 1], [494, 0.5], [587, 0.5], [698, 0.5], [880, 1], [784, 0.5], [659, 0.5], [523, 1.5]], t = 0; m.forEach(function (n) { tone(n[0], t, n[1] * 0.55, 'sawtooth', 0.07); tone(n[0] / 2, t, n[1] * 0.55, 'sine', 0.1); t += n[1] * 0.55; }); },
+    boom: function (big) { thump(big ? 0.9 : 0.6, big ? 1.2 : 0.9); for (var i = 0; i < (big ? 9 : 6); i++) noise(0.3 + i * 0.07 + Math.random() * 0.05, 0.03, 0.025, 3500); },
     wheel: function () { for (var i = 0; i < 6; i++) tone(500 + i * 40, i * 0.08, 0.06, 'triangle', 0.18); }
   };
   L.play = function (n) { try { if (L.sfx[n]) L.sfx[n].apply(null, [].slice.call(arguments, 1)); } catch (e) {} };
@@ -373,7 +380,21 @@
     var p = $('panel'), y = (p.classList.contains('on') ? p.offsetHeight : 0) + 10;
     $('check').style.top = y + 'px'; $('mic').style.top = y + 'px'; $('again').style.top = y + 'px';
   };
-  L.panel = function (node) { var p = $('panel'); p.innerHTML = ''; if (node) { p.appendChild(node); p.classList.add('on'); } else p.classList.remove('on'); L.placeBtns(); };
+  L.panel = function (node) { var p = $('panel'); p.innerHTML = ''; if (node) { p.appendChild(node); p.classList.add('on'); } else { p.classList.remove('on'); L.replay = null; } rpMount(); L.placeBtns(); };
+
+  /* ---------- haut-parleur dans la zone de texte : réécouter la phrase (le « ? » garde les indices).
+     Il se place au début de la première ligne du bandeau (les cases de la phrase, les choix ou les lettres). ---------- */
+  L.replay = null;
+  var rpLast = 0;
+  function rpMount() {
+    var old = $('replay'); if (old) old.parentNode.removeChild(old);
+    var p = $('panel'); if (!L.replay || !p.classList.contains('on')) return;
+    var row = p.querySelector('.slots,.choices,.lett'); if (!row) return;
+    var b = el('div', 'rpl', L.icons.speaker); b.id = 'replay'; b.setAttribute('aria-label', 'Listen again');
+    b.onclick = function (e) { e.stopPropagation(); var t = Date.now(); if (!L.replay || L._fin || t - rpLast < 900) return; rpLast = t; L.replay(); };
+    row.insertBefore(b, row.firstChild);
+  }
+  L.setReplay = function (fn) { L.replay = fn || null; rpMount(); };
 
   /* ---------- aide « ? » : des indices, jamais la réponse ---------- */
   L.help = null;
@@ -422,19 +443,18 @@
         }
         draw();
       }
-      L.setHelp(function () {
+      L.setHelp(function () {   /* le « ? » : un indice, la tuile suivante s'allume (la phrase entière, c'est le haut-parleur) */
         L.helpLevel++;
-        if (L.helpLevel === 1 && o.onModel) { o.onModel(); return; }
         var k = 0; while (k < n && locked[k]) k++;
         if (k >= n) return;
-        if (L.helpLevel >= 2) { var t = tiles.filter(function (x) { return x.w === words[k] && !x.el.classList.contains('used'); })[0]; if (t) t.el.classList.add('glow'); }
+        var t = tiles.filter(function (x) { return x.w === words[k] && !x.el.classList.contains('used'); })[0]; if (t) t.el.classList.add('glow');
       });
       chk.onclick = async function () {
         if (chk.classList.contains('dis')) return;
         var got = slots.map(function (t) { return t.w; });
         var r = o.check ? o.check(got) : { t: got.join(' ') === words.join(' ') ? 'ok' : 'bad' };
         if (r.t === 'ok' || r.t === 'alt') {
-          chk.style.display = 'none'; slotEls.forEach(function (s, i) { s.className = 'slot ok'; }); L.play('good'); L.setHelp(null);
+          chk.style.display = 'none'; slotEls.forEach(function (s, i) { s.className = 'slot ok'; }); L.play('good'); L.setHelp(null); L.setReplay(null);
           L.cur = { type: 'idle' }; await L.sleep(500);
           resolve({ t: r.t, d: r.d, words: got, fails: fails, sentence: got.map(function (w, i) { return cap(w, i, tk) + (tk[i].p || ''); }).join(' ') }); return;
         }
@@ -448,7 +468,7 @@
         if (o.onFail) await o.onFail(fails, got, r);
         if (fails >= 3 && o.onModel) o.onModel();   /* après trois essais : on réécoute la phrase, le jeu ne place rien à sa place */
       };
-      draw(); L.panel(box); L.fitRow(box);
+      L.replay = o.onModel || null; draw(); L.panel(box); L.fitRow(box);
       if (o.onStart) o.onStart();
     });
   };
@@ -508,7 +528,7 @@
       round(true);
     });
   };
-  L.setEar = function (fn) { var b = $('ear'); if (!fn) { b.style.display = 'none'; return; } b.innerHTML = L.icons.speaker; b.style.display = 'flex'; b.onclick = fn; };
+  L.setEar = function (fn) { L.setReplay(fn); };   /* réécouter un client : le haut-parleur de la zone de texte */
 
   /* ---------- panneau professeur ---------- */
   function h53(s) { var a = 0xdeadbeef, b = 0x41c6ce57, i, c; for (i = 0; i < s.length; i++) { c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
