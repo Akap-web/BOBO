@@ -159,7 +159,7 @@
     motor: function (d) { d = d || 2.4; tone(60, 0, d, 'sawtooth', 0.12, 140); tone(90, 0, d, 'square', 0.05, 210); },
     cheer: function () { [392, 523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.5, 'triangle', 0.2); }); },
     song: function () { var m = [[392, 0.5], [523, 0.5], [659, 0.5], [784, 1], [659, 0.5], [523, 0.5], [587, 1], [494, 0.5], [587, 0.5], [698, 0.5], [880, 1], [784, 0.5], [659, 0.5], [523, 1.5]], t = 0; m.forEach(function (n) { tone(n[0], t, n[1] * 0.55, 'sawtooth', 0.07); tone(n[0] / 2, t, n[1] * 0.55, 'sine', 0.1); t += n[1] * 0.55; }); },
-    boom: function (big) { thump(big ? 0.9 : 0.6, big ? 1.2 : 0.9); for (var i = 0; i < (big ? 9 : 6); i++) noise(0.3 + i * 0.07 + Math.random() * 0.05, 0.03, 0.025, 3500); },
+    boom: function (big) { thump(big ? 2.6 : 2.0, big ? 1.3 : 1.0); tone(big ? 95 : 110, 0, big ? 0.7 : 0.55, 'sine', big ? 0.45 : 0.35, 38); for (var i = 0; i < (big ? 9 : 6); i++) noise(0.3 + i * 0.07 + Math.random() * 0.05, 0.03, 0.06, 3500); },   /* explosions bien plus fortes (≈ ×3), un coup sourd + un grave qui descend */
     wheel: function () { for (var i = 0; i < 6; i++) tone(500 + i * 40, i * 0.08, 0.06, 'triangle', 0.18); }
   };
   L.play = function (n) { try { if (L.sfx[n]) L.sfx[n].apply(null, [].slice.call(arguments, 1)); } catch (e) {} };
@@ -638,7 +638,8 @@
     if (seen) { var b = $('rskip'); b.classList.remove('hide'); b.onclick = function () { skipped = true; L.stopVoice(); }; }
     for (var i = 0; i < o.lines.length && !skipped; i++) {
       var ln = o.lines[i]; if (ln.step != null) { for (var k = 0; k < 3; k++) $('r' + k).classList.toggle('on', k === ln.step); }
-      $('rcap').textContent = (L.LINES[ln.id] || {}).t || '';
+      var rc = $('rcap'); rc.style.fontSize = ''; rc.textContent = (L.LINES[ln.id] || {}).t || '';
+      for (var fs = 40; fs > 24 && rc.scrollWidth > 1530; fs -= 2) rc.style.fontSize = fs + 'px';   /* la phrase tient toujours sur UNE ligne */
       await L.say(ln.id, { who: ln.who || 'tari', silent: true });
     }
     await L.sleep(400);

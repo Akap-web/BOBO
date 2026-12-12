@@ -25,10 +25,11 @@
   function place(x, y) {
     if (!T) return; T.x = x; T.y = y; T.el.style.left = x + 'px'; T.el.style.top = y + 'px'; T.el.style.height = th(y) + 'px';
     var a = L.actors.tom; if (a) { a.cx = x; a.top = y - th(y); }
-    var f = $('fog'); if (f) { f.style.setProperty('--fx', (x / 16) + '%'); f.style.setProperty('--fy', ((y - 40) / 9) + '%'); }
+    var f = $('fog'); if (f) { f.style.setProperty('--fx', (x / 16) + '%'); f.style.setProperty('--fy', ((y - 14) / 9) + '%'); }
   }
   /* le brouillard est épais au départ ; il ne s'éclaircit qu'à mesure que Tom avance (la trouée autour de lui s'agrandit) */
-  function fogStep(n) { var f = $('fog'); if (!f) return; f.style.setProperty('--r0', (95 + n * 24) + 'px'); f.style.opacity = String(1 - n * 0.05); }
+  function fogStep(n) { /* le brouillard ne s'éclaircit plus étape après étape : il reste épais et ne se dissipe en entier qu'une fois Tom à la gare */ }
+  function fogWalk() { var f = $('fog'); if (!f) return; f.style.setProperty('--r0', '48px'); f.style.setProperty('--fo', '.985'); f.style.setProperty('--fo2', '.80'); }   /* pendant la marche : très épais, une petite trouée seulement autour de Tom */
   function face(dx) { if (!T) return; if (dx < -2) T.flip = true; else if (dx > 2) T.flip = false; T.im.style.transform = T.flip ? 'scaleX(-1)' : ''; }
   function move(a, b) {
     return new Promise(function (res) {
@@ -93,8 +94,13 @@
   async function mapPhase() {
     L.radio.tom = 1;   /* Tom est perdu dans le brouillard : on l'entend par la radio d'Anna */
     L.bg('village', true); var bd = $('bgwrap').lastChild; bd.style.transition = 'transform 22s linear'; bd.style.transformOrigin = '45% 60%'; setTimeout(function () { bd.style.transform = 'scale(1.18)'; }, 50);
-    await L.say('tari_t11', { who: 'tari' }); await L.say('tari_t12', { who: 'tari' }); await L.say('tari_t13', { who: 'tari' });
-    await L.fade(true); await L.need(C.sets.map); L.preload(C.sets.repair); L.bg('map', true); var fog = el('div'); fog.id = 'fog'; fog.style.setProperty('--fx', '-60%'); $('stage').insertBefore(fog, $('actors')); $('actors').style.zIndex = 6;   /* Anna et Tom restent nets, devant le brouillard */ await L.fade(false);
+    await L.say('tari_t11', { who: 'tari' });
+    /* le brouillard monte peu à peu sur le village pendant « But early this morning, Tom went up the mountain… » :
+       il est déjà là, épais, quand la voix dit « Now the fog is everywhere » */
+    var fg0 = el('div'); fg0.id = 'fog'; fg0.style.setProperty('--fx', '-60%'); fg0.style.setProperty('--fo', '.9'); fg0.style.opacity = 0; fg0.style.transition = 'none'; $('stage').insertBefore(fg0, $('actors')); void fg0.offsetWidth;
+    var d12 = L.fast ? 300 : Math.max(2500, (await L.voiceDur('tari_t12')) * 1000 * 0.95); fg0.style.transition = 'opacity ' + d12 + 'ms ease-in'; fg0.style.opacity = 1;
+    await L.say('tari_t12', { who: 'tari' }); await L.say('tari_t13', { who: 'tari' });
+    await L.fade(true); if (fg0.parentNode) fg0.remove(); await L.need(C.sets.map); L.preload(C.sets.repair); L.bg('map', true); var fog = el('div'); fog.id = 'fog'; fog.style.setProperty('--fx', '-60%'); fog.style.setProperty('--fo', '.94'); $('stage').insertBefore(fog, $('actors')); $('actors').style.zIndex = 6;   /* Anna et Tom restent nets, devant le brouillard */ await L.fade(false);
     L.music('cable_fog');   /* la musique du brouillard, en boucle jusqu'à la réparation */
     var an = L.actor('anna', { name: 'anna', x: 1515, y: 900, h: 520 });   /* au premier plan, à droite, comme devant nous */ an.pose = 'radio'; an.set('radio');   /* elle parle à Tom dans sa radio : elle la garde après chaque phrase */ an.el.classList.add('enter');
     await L.say('anna_a1', { who: 'anna' }); await L.say('anna_a2', { who: 'anna' }); await L.say('anna_a3', { who: 'anna' });
@@ -104,7 +110,7 @@
     L.say('anna_a4', { who: 'anna' });
     await findTom();
     L.musicPrefetch(['cable_engine']);   /* la musique de la salle des machines arrive pendant la carte */
-    tomMake(P.bench[0], P.bench[1], 'radio'); L.sparks(P.bench[0], P.bench[1] - 60, 14); L.play('pop'); fog.style.setProperty('--fx', P.bench[0] / 16 + '%'); fog.style.setProperty('--fy', (P.bench[1] - 40) / 9 + '%');
+    tomMake(P.bench[0], P.bench[1], 'radio'); L.sparks(P.bench[0], P.bench[1] - 60, 14); L.play('pop'); fog.style.setProperty('--fx', P.bench[0] / 16 + '%'); fog.style.setProperty('--fy', (P.bench[1] - 14) / 9 + '%'); fogWalk();
     await L.say('tom_where', { who: 'tom' });
     for (var i = 0; i < C.STEPS.length; i++) await runStep(i);
     tomSet('joy'); fog.style.transition = 'opacity 2s'; fog.style.opacity = 0; L.play('cheer'); L.sparks(P.station[0], P.station[1] - 60, 20);
@@ -157,9 +163,9 @@
   /* ---------- phase 3 : la cabine, puis la fête ---------- */
   async function ride() {
     await L.fade(true); await L.need(C.sets.ride); L.preload(C.sets.party); L.musicPrefetch(['marco_song']); L.clearActors(); L.bg('village', true);
-    L.music('cable_ride');   /* pas encore de musique pour la cabine : celle du moteur s'éteint en fondu (elle jouera dès qu'une piste cable_ride existera) */
-    /* la cabine descend le câble avant comme dans l'ouverture de la boulangerie (mêmes points, même taille, même pince
-       qui suit la pente du câble) et entre dans la gare : un morceau du décor découpé par cab_house passe devant elle */
+    L.music('cable_ride');   /* la piste dure 24 s : toute la scène dure 24 s */
+    /* la cabine SORT de la gare puis MONTE le câble : même trajet, même taille et même pince que l'ouverture de la boulangerie,
+       mais parcouru à l'envers. Au départ elle est cachée dans la gare : un morceau du décor découpé par cab_house passe devant elle */
     var bd = $('bgwrap').lastChild, d = L.dim.bg_village || [1920, 1072], s = Math.max(1600 / d[0], 900 / d[1]);
     var K = d[0] * s / 2752, OX = (1600 - d[0] * s) / 2, OY = (900 - d[1] * s) / 2;
     var body = el('img'), bar = el('img'); body.src = L.img.cab_body; bar.src = L.img.cab_top;
@@ -176,11 +182,11 @@
       [body, bar].forEach(function (im) { im.style.width = w + 'px'; im.style.left = x + 'px'; im.style.top = y + 'px'; });
       bar.style.transformOrigin = (40.4 * z * K) + 'px ' + (17.5 * z * K) + 'px'; bar.style.transform = 'rotate(' + (ang + 31).toFixed(2) + 'deg)';
     }
-    var t0 = 0, DUR = L.fast ? 300 : 10500; place(0);
-    function frame(now) { if (!t0) t0 = now; var t = Math.min(1, (now - t0) / DUR); place(t); if (t < 1 && body.parentNode) requestAnimationFrame(frame); }
-    bd.style.transition = 'transform 9s linear'; bd.style.transformOrigin = '40% 50%'; await L.fade(false);
-    requestAnimationFrame(frame); setTimeout(function () { bd.style.transform = 'scale(1.3)'; }, 60);
-    L.play('motor', 3); await L.say('otto_o6', { who: 'otto' }); await L.sleep(L.fast ? 10 : 6500);
+    var t0 = 0, DUR = L.fast ? 300 : 21000, TOTAL = L.fast ? 10 : 24000, T0 = Date.now(); place(1);
+    function frame(now) { if (!t0) t0 = now; var t = Math.min(1, (now - t0) / DUR); place(1 - t); if (t < 1 && body.parentNode) requestAnimationFrame(frame); }
+    bd.style.transition = 'none'; bd.style.transformOrigin = '22% 72%'; bd.style.transform = 'scale(1.22)'; await L.fade(false);
+    requestAnimationFrame(frame); setTimeout(function () { bd.style.transition = 'transform ' + (DUR / 1000) + 's linear'; bd.style.transform = 'scale(1)'; }, 60);
+    L.play('motor', 3); await L.say('otto_o6', { who: 'otto' }); await L.sleep(Math.max(10, TOTAL - (Date.now() - T0)));
   }
   async function cheerAll(mood) { Object.keys(L.actors).forEach(function (k) { var a = L.actors[k]; if (a.set) a.set(mood || 'joy'); if (a.hop) a.hop(); }); L.play('cheer'); }
   async function sayBuild(def) {

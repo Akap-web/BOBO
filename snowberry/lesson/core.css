@@ -64,13 +64,13 @@ html,body{margin:0;height:100%;background:#2b1d14;overflow:hidden;font-family:-a
 #bootbar{height:100%;width:0;background:linear-gradient(90deg,#ffb454,#ff7a54);border-radius:20px;transition:width .2s}
 #bootpct{font-size:30px;margin-top:16px;min-height:40px;font-weight:700}
 #bootgo{margin-top:30px}
-#rules{background:#2d1b10ee}
-#rules .cap{font-size:46px;line-height:1.3;max-width:1100px;font-weight:800;margin-top:26px;min-height:120px}
-.steps3{display:flex;gap:34px;align-items:center}
-.step3{width:300px;height:300px;border-radius:34px;background:#fff2d8;border:6px solid #c8955f;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#3a2618;font-weight:800;font-size:40px;gap:12px;transition:transform .3s,box-shadow .3s}
-.step3 svg{width:150px;height:150px}
-.step3.on{transform:scale(1.1);box-shadow:0 0 0 10px #ffb454}
-.arrow3{font-size:80px;color:#ffb454}
+#rules{background:rgba(45,27,16,.12);justify-content:flex-end;padding-bottom:70px;box-sizing:border-box}   /* on voit la pièce du fond : seule une très légère teinte, les icônes et la phrase sont lisibles grâce à leur propre cadre / ombre */
+#rules .cap{font-size:40px;line-height:1.2;width:auto;max-width:none;white-space:nowrap;font-weight:800;margin-top:22px;min-height:52px;padding:8px 0;text-shadow:0 2px 3px #2d1b10,0 0 14px #2d1b10,0 0 26px #2d1b10}
+.steps3{display:flex;gap:26px;align-items:center}
+.step3{width:170px;height:170px;border-radius:26px;background:#fff2d8;border:6px solid #c8955f;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#3a2618;font-weight:800;font-size:28px;gap:6px;border-width:5px;transition:transform .3s,box-shadow .3s}
+.step3 svg{width:84px;height:84px}
+.step3.on{transform:scale(1.1);box-shadow:0 0 0 8px #ffb454}
+.arrow3{font-size:56px;color:#ffb454;text-shadow:0 2px 4px #2d1b10}
 /* carte de réservation */
 #card{position:absolute;left:26px;top:84px;width:440px;height:auto;z-index:20;background:linear-gradient(160deg,#fff8e2,#f6e2b0);border:5px solid #d9b987;border-radius:14px;box-shadow:inset 0 0 0 7px #fff8e2,inset 0 0 0 10px #c4472f88,0 14px 26px rgba(40,20,10,.4);transform:rotate(-1deg);padding:22px 30px 14px;display:none}
 #card .row{display:flex;align-items:center;gap:14px;height:66px;margin-bottom:4px;border-bottom:3px dotted #b9a27a;cursor:pointer;position:relative}
@@ -121,7 +121,7 @@ html,body{margin:0;height:100%;background:#2b1d14;overflow:hidden;font-family:-a
 #mapv{position:absolute;left:0;top:0;width:1600px;height:900px}
 .hot{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:8px solid #fff;box-shadow:0 0 0 6px #ffb454,0 0 30px 12px #ffe08a;animation:hotp 1s ease-in-out infinite alternate;pointer-events:none;z-index:6}
 @keyframes hotp{from{transform:scale(.85);opacity:.8}to{transform:scale(1.12);opacity:1}}
-#fog{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;overflow:hidden;z-index:5;transition:opacity 1.2s;background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),#eef2f500 0,#eef2f500 var(--r0,95px),#eef2f5a8 calc(var(--r0,95px) + 120px),#eef2f5dc calc(var(--r0,95px) + 280px),#eef2f5e8 100%)}
+#fog{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;overflow:hidden;z-index:5;transition:opacity 1.2s;background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),rgba(238,242,245,0) 0,rgba(238,242,245,0) var(--r0,95px),rgba(238,242,245,var(--fo2,.66)) calc(var(--r0,95px) + 90px),rgba(238,242,245,var(--fo,.91)) calc(var(--r0,95px) + 190px),rgba(238,242,245,var(--fo,.91)) 100%)}   /* --fo = opacité du brouillard loin de Tom, --r0 = rayon de la trouée autour de lui */
 #fog::before{content:"";position:absolute;left:-200px;top:-100px;right:-200px;bottom:-100px;opacity:.55;background:radial-gradient(ellipse 380px 170px at 18% 30%,#fff,#fff0),radial-gradient(ellipse 440px 190px at 68% 18%,#fff,#fff0),radial-gradient(ellipse 400px 180px at 42% 74%,#fff,#fff0),radial-gradient(ellipse 360px 160px at 86% 68%,#fff,#fff0);animation:fogdrift 38s ease-in-out infinite alternate}
 @keyframes fogdrift{0%{transform:translateX(-80px)}100%{transform:translateX(120px)}}
 .jobcard{width:230px;height:230px;border-radius:26px;background:#fffbe9;border:5px solid #7a4b2a;box-shadow:0 7px 0 #a47342;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .3s,opacity .3s}
@@ -273,7 +273,6 @@ html,body{margin:0;height:100%;background:#2b1d14;overflow:hidden;font-family:-a
 .tomz{position:absolute;left:112px;top:12px;width:200px;height:200px;z-index:58;pointer-events:none}
 .tomz .tzin{position:absolute;left:0;top:0;width:190px;height:190px;border-radius:50%;overflow:hidden;border:5px solid #7a4b2a;background:radial-gradient(circle at 50% 35%,#eaf4fb,#b9d3e6);box-shadow:0 6px 14px rgba(0,0,0,.35);-webkit-mask-image:-webkit-radial-gradient(white,black)}
 .tomz .tzin img{position:absolute;height:453px;width:auto}
-.tomz:before{content:'';position:absolute;left:146px;top:146px;border-style:solid;border-width:34px 0 0 44px;border-color:#7a4b2a transparent transparent transparent;-webkit-transform:rotate(32deg);transform:rotate(32deg);-webkit-transform-origin:0 0;transform-origin:0 0}
 .tomz.pz .tzin{animation:tzpop .35s ease-out}
 .tomz.talk .tzin{animation:tztalk .5s ease-in-out infinite alternate}
 @keyframes tzpop{0%{-webkit-transform:scale(.9);transform:scale(.9)}100%{-webkit-transform:scale(1);transform:scale(1)}}
