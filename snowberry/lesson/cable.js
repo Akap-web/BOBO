@@ -305,13 +305,13 @@
         clearTimeout(hideT);
         if (cur !== a) {
           cancelAnimationFrame(raf); if (cl) cl.remove();
-          var H = d[1], s = 190 / zp[2];
+          var H = d[1], ZD = 240, s = ZD / zp[2];   /* ZD = diamètre intérieur du médaillon (core.css, .spkz) */
           cl = a.el.cloneNode(true); cl.className = 'actor';
-          cl.style.cssText = 'position:absolute;left:' + Math.round(95 - zp[0] * s) + 'px;top:' + Math.round(95 - zp[1] * s) + 'px;height:' + Math.round(H * s) + 'px;width:' + Math.round(d[0] * s) + 'px';
+          cl.style.cssText = 'position:absolute;left:' + Math.round(ZD / 2 - zp[0] * s) + 'px;top:' + Math.round(ZD / 2 - zp[1] * s) + 'px;height:' + Math.round(H * s) + 'px;width:' + Math.round(d[0] * s) + 'px';
           for (var i = 0; i < cl.children.length; i++) cl.children[i].style.height = Math.round(H * s) + 'px';
           zi.appendChild(cl); cur = a;
           var left = a.cx < 800;   /* le coin du haut, du côté du personnage */
-          z.style.left = left ? '112px' : (1600 - 112 - 200) + 'px';
+          z.style.left = left ? '112px' : (1600 - 112 - 250) + 'px';
           z.classList.remove('pz'); void z.offsetWidth; z.classList.add('pz'); sync();
         }
         var p = $('panel'); z.style.top = (p.classList.contains('on') && $('stage').classList.contains('ptop') ? p.offsetHeight + 12 : 12) + 'px';

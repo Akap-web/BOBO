@@ -268,7 +268,9 @@ html,body{margin:0;height:100%;background:#2b1d14;overflow:hidden;font-family:-a
 .cakefx.on{opacity:1}
 .cakefx.go{-webkit-transition:opacity .4s,-webkit-transform 1.7s cubic-bezier(.45,0,.25,1);transition:opacity .4s,transform 1.7s cubic-bezier(.45,0,.25,1)}   /* Rosa tend le gâteau : il vient vers nous, à travers l'écran */
 .cakefx.off{opacity:0;transition:opacity .6s}
-.spkz{transition:opacity .25s}   /* fête : le gros plan du personnage qui parle */
+.spkz{transition:opacity .25s}
+.tomz.spkz{width:250px;height:250px}
+.tomz.spkz .tzin{width:240px;height:240px}   /* fête : le gros plan du personnage qui parle */
 .spkz .tzin .actor{transition:none}
 /* haut-parleur « réécouter » au début de la ligne du bandeau */
 .rpl{-webkit-box-flex:0;-webkit-flex:none;flex:none;-webkit-align-self:center;align-self:center;width:62px;height:62px;margin-right:10px;border-radius:50%;background:#fff2d8;border:4px solid #7a4b2a;box-shadow:0 4px 0 #a47342,0 6px 10px rgba(0,0,0,.2);display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;cursor:pointer;color:#7a4b2a;box-sizing:border-box}
