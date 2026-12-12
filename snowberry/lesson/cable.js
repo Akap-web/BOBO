@@ -104,7 +104,7 @@
   async function mapPhase() {
     L.radio.tom = 1;   /* Tom est perdu dans le brouillard : on l'entend par la radio d'Anna */
     L.bg('village', true); var bd = $('bgwrap').lastChild; bd.style.transition = 'transform 22s linear'; bd.style.transformOrigin = '45% 60%'; setTimeout(function () { bd.style.transform = 'scale(1.18)'; }, 50);
-    L.music('snow_theme'); L.musicPrefetch(['cable_fog']);   /* « It's Saturday… » : le thème de Snowberry, puis la musique mystérieuse du brouillard */
+    L.music('snow_theme'); L.musicPrefetch(['cable_fog']);   /* « It's Saturday… » : la toute première musique de Snowberry (celle de l'histoire de Rosa), puis la musique mystérieuse du brouillard */
     await L.say('tari_t11', { who: 'tari' });
     /* le brouillard monte peu à peu sur le village pendant « But early this morning, Tom went up the mountain… » :
        il est déjà là, épais, quand la voix dit « Now the fog is everywhere » */
