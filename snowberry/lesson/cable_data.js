@@ -44,7 +44,7 @@
         alt: { s: 'stop at the bridge', k: 'which', seg: 'far_mid', pose: 'walk', line: 'tom_which', snd: 'step', hot: 'bridge' } }
     ],
     /* les lieux où Tom peut être (quand Sophia doit le retrouver) */
-    FIND: [{ k: 'bench', x: 1115, y: 250 }, { k: 'rock', x: 1245, y: 490 }, { k: 'lake', x: 1090, y: 630 }, { k: 'station', x: 540, y: 530 }],
+    FIND: [{ k: 'bench', x: 1115, y: 250 }, { k: 'rock', x: 1245, y: 490 }, { k: 'lake', x: 1090, y: 630 }, { k: 'station', x: 540, y: 530 }, { k: 'peakL', x: 455, y: 140 }, { k: 'peakR', x: 885, y: 138 }],
     JOBS: [
       { n: 1, id: 'sophia_r1', s: 'First, clean the wheels.', extra: ['finally', 'brake'], say: 'leo_l2', snd: 'wheel' },
       { n: 2, id: 'sophia_r2', s: 'Then, put oil on the wheels.', extra: ['first', 'in'], say: 'leo_l3', snd: 'drip' },

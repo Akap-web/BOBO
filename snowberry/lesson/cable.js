@@ -269,29 +269,66 @@
     } };
   }
   /* ---------- le gâteau de Rosa : il apparaît au-dessus de sa bulle pendant « This cake is for you », puis vient vers Sophia ---------- */
+  /* le gâteau de Rosa : il apparaît dans ses mains, à sa taille (≈ un quart de sa hauteur), puis elle le tend vers nous :
+     il vient au centre de l'écran en grandissant, comme s'il passait à travers l'écran jusqu'à Sophia */
   function showCake() {
-    var c = el('img', 'cakefx'); c.src = L.img.cake; $('stage').appendChild(c);
-    var t0 = Date.now();
-    (function place() {
-      var b = $('bubble');
-      if (b.style.display === 'block' && b.style.opacity !== '0') {
-        c.style.left = Math.round(b.offsetLeft + b.offsetWidth / 2 - 100) + 'px'; c.style.top = Math.max(12, b.offsetTop - 214) + 'px';
-        void c.offsetWidth; c.className = 'cakefx on'; L.play('pop'); return;
-      }
-      if (Date.now() - t0 < 5000) requestAnimationFrame(place); else { c.style.left = '230px'; c.style.top = '250px'; c.className = 'cakefx on'; }
-    })();
+    var a = L.actors.rosa, c = el('img', 'cakefx'); c.src = L.img.cake; $('stage').appendChild(c);
+    var w0 = a ? Math.round(a.h * 0.26) : 52, x0 = a ? a.cx + a.h * 0.05 : 340, y0 = a ? a.top + a.h * 0.55 : 790, w1 = 400, X = 940, Y = 340;   /* près du centre, un peu au-dessus et à droite : jamais sur le texte de la bulle de Rosa ; devant tous les personnages (z-index 950) */
+    c.style.width = w0 + 'px'; c.style.left = Math.round(x0 - w0 / 2) + 'px'; c.style.top = Math.round(y0 - w0 / 2) + 'px';
+    void c.offsetWidth; c.className = 'cakefx on'; L.play('pop');
+    setTimeout(function () {
+      if (!c.parentNode) return;
+      var tr = 'translate(' + Math.round(X - x0) + 'px,' + Math.round(Y - y0) + 'px) scale(' + (w1 / w0).toFixed(3) + ')';
+      c.className = 'cakefx on go'; c.style.webkitTransform = tr; c.style.transform = tr;
+    }, L.fast ? 10 : 1000);
     return c;
   }
-  function cakeOff(c) { c.className = 'cakefx off'; setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 700); }
+  function cakeOff(c) { c.classList.add('off'); setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 700); }
+  /* fête : sur ce grand tableau les personnages sont petits ; celui qui parle apparaît en gros plan, dans le coin du haut
+     de son côté (comme Tom dans le brouillard). Le gros plan est une copie vivante du personnage : il cligne, sourit et
+     ouvre la bouche en même temps que lui. ZP = le milieu de son visage dans son image (x, en pixels de l'image) */
+  var ZP = { baumann: 195, mei: 152, rosa: 178, lena: 147, hana: 206, tom: 186, leo: 147, otto: 136, anna: 153, lily: 149, marco_cello: 309 };
+  function speakerZoom() {
+    var z = el('div', 'tomz spkz'), zi = el('div', 'tzin'); z.appendChild(zi); z.style.opacity = 0; $('stage').appendChild(z);
+    var cur = null, cl = null, raf = 0, hideT = 0;
+    function sync() {
+      if (!cur || !cl) return;
+      var o = cur.el.children, c = cl.children;
+      for (var i = 0; i < o.length && i < c.length; i++) { c[i].style.display = o[i].style.display; c[i].style.opacity = o[i].style.opacity; }
+      raf = requestAnimationFrame(sync);
+    }
+    return {
+      show: function (a) {
+        var fx = ZP[a.name], d = L.dim[a.name + '_base'] || L.dim[a.name]; if (fx == null || !d) return;
+        clearTimeout(hideT);
+        if (cur !== a) {
+          cancelAnimationFrame(raf); if (cl) cl.remove();
+          var H = d[1], s = 190 / (0.21 * H), fy = 0.095 * H;
+          cl = a.el.cloneNode(true); cl.className = 'actor';
+          cl.style.cssText = 'position:absolute;left:' + Math.round(95 - fx * s) + 'px;top:' + Math.round(95 - fy * s) + 'px;height:' + Math.round(H * s) + 'px;width:' + Math.round(d[0] * s) + 'px';
+          for (var i = 0; i < cl.children.length; i++) cl.children[i].style.height = Math.round(H * s) + 'px';
+          zi.appendChild(cl); cur = a;
+          var left = a.cx < 800;   /* le coin du haut, du côté du personnage */
+          z.style.left = left ? '112px' : (1600 - 112 - 200) + 'px';
+          z.classList.remove('pz'); void z.offsetWidth; z.classList.add('pz'); sync();
+        }
+        var p = $('panel'); z.style.top = (p.classList.contains('on') && $('stage').classList.contains('ptop') ? p.offsetHeight + 12 : 12) + 'px';
+        z.classList.add('talk'); z.style.opacity = 1;
+      },
+      hide: function (a) { if (a !== cur) return; z.classList.remove('talk'); hideT = setTimeout(function () { z.style.opacity = 0; }, 250); }
+    };
+  }
   async function party() {
     await L.fade(true); await L.need(C.sets.party); L.clearActors(); L.bg('party', true);
     $('stage').classList.add('ptop');   /* sur ce tableau, le bandeau des tuiles est en haut : les personnages sont sur la place, en bas */
     C.PARTY.forEach(function (p, n) { var a = L.actor(p[0], { name: p[1] === 'marco_cello' ? 'marco_cello' : p[0], x: p[2], y: p[3], h: Math.round(C.PERSP.k * (p[3] - C.PERSP.horizon) * (p[4] || 1)) }); a.el.style.zIndex = p[3]; a.el.classList.add('enter'); a.el.style.animationDelay = (n * 0.08) + 's'; });
+    var zp = speakerZoom();
+    Object.keys(L.actors).forEach(function (k) { var a = L.actors[k], t0 = a.talk; if (!t0) return; a.talk = function (on) { t0.call(a, on); if (on) zp.show(a); else zp.hide(a); }; });
     await L.fade(false); L.play('cheer'); var fw = fireworks(); L.music('marco_song');   /* la chanson de Marco en boucle pendant toute la fête */
     await L.say('tari_t19', { who: 'tari' });
     await sayBuild(C.TOAST.thanks); cheerAll(); await L.sleep(900);
     await sayBuild(C.TOAST.wonderful); await L.sleep(500);
-    await L.say('rosa_fav', { who: 'rosa' });   /* « What was your favourite moment, Sophia? » (tant que la voix n'est pas enregistrée : la bulle seule, le temps de la lire) */
+    await L.say('tari_fav', { who: 'tari' });   /* la narratrice : « What was your favourite moment? » */
     var f = await chooseFav(); L.panel(null);
     await sayBuild(f); cheerAll(); await L.sleep(700);
     await sayBuild(C.TOAST.back); cheerAll(); await L.sleep(900);
