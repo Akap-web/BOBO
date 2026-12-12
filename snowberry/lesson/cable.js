@@ -10,16 +10,20 @@
     var e = el('div', 'tomm'); e.style.height = th(y) + 'px'; var im = el('img'); e.appendChild(im); $('actors').appendChild(e);
     T = { el: e, im: im, x: x, y: y, pose: pose || 'radio', flip: false };
     /* gros plan : sur la carte Tom est tout petit, ses expressions sont doublées dans une bulle en haut à gauche, à droite de l'accueil */
-    var z = el('div', 'tomz'), zi = el('div', 'tzin'), zim = el('img'); zi.appendChild(zim); z.appendChild(zi); $('stage').appendChild(z); T.z = z; T.zim = zim;
-    var shim = L.actors.tom = { cx: x, top: y - th(y), talk: function (on) { if (on) { im.classList.add('bob'); z.classList.add('talk'); } else { im.classList.remove('bob'); z.classList.remove('talk'); } }, set: function () {}, mood: function () {}, remove: function () { e.remove(); z.remove(); delete L.actors.tom; T = null; } };
+    var z = el('div', 'tomz'), zi = el('div', 'tzin'), zb = el('div', 'tzb'), zim = el('img'); zb.appendChild(zim); zi.appendChild(zb); z.appendChild(zi); $('stage').appendChild(z); T.z = z; T.zb = zb; T.zim = zim;
+    var shim = L.actors.tom = { cx: x, top: y - th(y), talk: function (on) { tomBob(on); if (on) z.classList.add('talk'); else z.classList.remove('talk'); }, set: function () {}, mood: function () {}, remove: function () { e.remove(); z.remove(); delete L.actors.tom; T = null; } };
     tomSet(T.pose); place(x, y);
   }
   /* centre du gros plan dans chaque image de pose (en pixels de l'image, hauteur 620) : la tête et le haut du corps */
   var ZF = { radio: [114, 62], walk: [202, 52], thorns: [240, 58], wet: [66, 60], bump: [124, 93], joy: [200, 83] };
+  /* Tom et son gros plan bougent ensemble : le petit saut de la marche (et de la parole) part au même instant, au même rythme */
+  function tomBob(on) { if (!T) return; T.im.classList.toggle('bob', !!on); T.zb.classList.toggle('bob', !!on); }
+  /* le sens de la marche : sur la carte on retourne le cadre de Tom (l'image garde son saut), dans le gros plan on retourne l'image autour de son visage */
+  function tomFlip() { if (!T) return; T.el.style.transform = 'translate(-50%,-100%)' + (T.flip ? ' scaleX(-1)' : ''); T.zim.style.transform = T.flip ? 'scaleX(-1)' : ''; }
   function tomSet(p) {
-    if (!T) return; T.pose = p; T.im.src = L.img['tompose_' + p]; T.im.style.transform = T.flip ? 'scaleX(-1)' : '';
+    if (!T) return; T.pose = p; T.im.src = L.img['tompose_' + p];
     var f = ZF[p] || ZF.radio, k = 0.73;   /* 260 px de l'image dans un cadre de 190 px */
-    T.zim.src = L.img['tompose_' + p]; T.zim.style.left = Math.round(95 - f[0] * k) + 'px'; T.zim.style.top = Math.round(95 - (f[1] + 60) * k) + 'px';
+    T.zim.src = L.img['tompose_' + p]; T.zim.style.left = Math.round(95 - f[0] * k) + 'px'; T.zim.style.top = Math.round(95 - (f[1] + 60) * k) + 'px'; T.zim.style.transformOrigin = Math.round(f[0] * k) + 'px 50%'; tomFlip();
     T.z.classList.remove('pz'); void T.z.offsetWidth; T.z.classList.add('pz');
   }
   function place(x, y) {
@@ -28,19 +32,24 @@
     var f = $('fog'); if (f) { f.style.setProperty('--fx', (x / 16) + '%'); f.style.setProperty('--fy', ((y - 14) / 9) + '%'); }
   }
   /* le brouillard est épais au départ ; il ne s'éclaircit qu'à mesure que Tom avance (la trouée autour de lui s'agrandit) */
-  function fogStep(n) { /* le brouillard ne s'éclaircit plus étape après étape : il reste épais et ne se dissipe en entier qu'une fois Tom à la gare */ }
-  function fogWalk() { var f = $('fog'); if (!f) return; f.style.setProperty('--r0', '16px'); f.style.setProperty('--g1', '24px'); f.style.setProperty('--g2', '52px'); f.style.setProperty('--fo', '.985'); f.style.setProperty('--fo2', '.80'); }   /* pendant la marche : très épais, on ne voit que Tom et ce qui le touche (≈ 40 px autour de lui) */
-  function face(dx) { if (!T) return; if (dx < -2) T.flip = true; else if (dx > 2) T.flip = false; T.im.style.transform = T.flip ? 'scaleX(-1)' : ''; }
+  /* plus Tom avance, plus le brouillard s'éclaircit, très légèrement (en 2 s, sans à-coup) ; il ne se dissipe en entier qu'une fois Tom à la gare */
+  function fogStep(n) {
+    var f = $('fog'); if (!f) return;
+    var a0 = parseFloat(f.style.getPropertyValue('--fo')) || .985, b0 = parseFloat(f.style.getPropertyValue('--fo2')) || .80, a1 = .985 - n * .016, b1 = .80 - n * .014, t0 = performance.now();
+    (function g(now) { var k = Math.min(1, ((now || performance.now()) - t0) / (L.fast ? 10 : 2000)); f.style.setProperty('--fo', (a0 + (a1 - a0) * k).toFixed(3)); f.style.setProperty('--fo2', (b0 + (b1 - b0) * k).toFixed(3)); if (k < 1) requestAnimationFrame(g); })();
+  }
+  function fogWalk() { var f = $('fog'); if (!f) return; f.style.setProperty('--r0', '26px'); f.style.setProperty('--g1', '30px'); f.style.setProperty('--g2', '56px'); f.style.setProperty('--fo', '.985'); f.style.setProperty('--fo2', '.80'); }   /* pendant la marche : très épais, on ne voit que Tom et ce qui le touche (≈ 55 px autour de lui : au rocher, on voit le gros rocher et les épines) */
+  function face(dx) { if (!T) return; var f0 = T.flip; if (dx < -2) T.flip = true; else if (dx > 2) T.flip = false; if (T.flip !== f0) tomFlip(); }
   function move(a, b) {
     return new Promise(function (res) {
-      var d = Math.hypot(b[0] - a[0], b[1] - a[1]), dur = L.fast ? 15 : d / 210 * 1000, t0 = performance.now(); face(b[0] - a[0]);
+      var d = Math.hypot(b[0] - a[0], b[1] - a[1]), dur = L.fast ? 15 : d / 180 * 1000, t0 = performance.now(); face(b[0] - a[0]);
       (function f(now) { var k = Math.min(1, (now - t0) / dur); place(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k); if (k < 1) requestAnimationFrame(f); else res(); })(t0);
     });
   }
   async function walk(pts) {
-    tomSet('walk'); var iv = L.fast ? null : setInterval(function () { L.play('step'); }, 320); T.im.classList.add('bob');
+    tomSet('walk'); var iv = L.fast ? null : setInterval(function () { L.play('step'); }, 320); tomBob(true);
     for (var i = 1; i < pts.length; i++) await move(pts[i - 1], pts[i]);
-    if (iv) clearInterval(iv); T.im.classList.remove('bob');
+    if (iv) clearInterval(iv); tomBob(false);
   }
   function rev(a) { return a.slice().reverse(); }
 
@@ -95,14 +104,15 @@
   async function mapPhase() {
     L.radio.tom = 1;   /* Tom est perdu dans le brouillard : on l'entend par la radio d'Anna */
     L.bg('village', true); var bd = $('bgwrap').lastChild; bd.style.transition = 'transform 22s linear'; bd.style.transformOrigin = '45% 60%'; setTimeout(function () { bd.style.transform = 'scale(1.18)'; }, 50);
+    L.music('snow_theme'); L.musicPrefetch(['cable_fog']);   /* « It's Saturday… » : le thème de Snowberry, puis la musique mystérieuse du brouillard */
     await L.say('tari_t11', { who: 'tari' });
     /* le brouillard monte peu à peu sur le village pendant « But early this morning, Tom went up the mountain… » :
        il est déjà là, épais, quand la voix dit « Now the fog is everywhere » */
     var fg0 = el('div'); fg0.id = 'fog'; fg0.style.setProperty('--fx', '-60%'); fg0.style.setProperty('--fo', '.9'); fg0.style.opacity = 0; fg0.style.transition = 'none'; $('stage').insertBefore(fg0, $('actors')); void fg0.offsetWidth;
     var d12 = L.fast ? 300 : Math.max(2500, (await L.voiceDur('tari_t12')) * 1000 * 0.95); fg0.style.transition = 'opacity ' + d12 + 'ms ease-in'; fg0.style.opacity = 1;
-    await L.say('tari_t12', { who: 'tari' }); await L.say('tari_t13', { who: 'tari' });
+    await L.say('tari_t12', { who: 'tari' }); L.music('cable_fog'); await L.say('tari_t13', { who: 'tari' });   /* « Now the fog is everywhere » : le thème s'efface, la musique du brouillard arrive (elle continue sur la carte) */
     await L.fade(true); if (fg0.parentNode) fg0.remove(); await L.need(C.sets.map); L.preload(C.sets.repair); L.bg('map', true); var fog = el('div'); fog.id = 'fog'; fog.style.setProperty('--fx', '-60%'); fog.style.setProperty('--fo', '.94'); $('stage').insertBefore(fog, $('actors')); $('actors').style.zIndex = 6;   /* Anna et Tom restent nets, devant le brouillard */ await L.fade(false);
-    L.music('cable_fog');   /* la musique du brouillard, en boucle jusqu'à la réparation */
+    L.music('cable_fog');   /* la musique du brouillard, en boucle jusqu'à la réparation (déjà lancée pendant « Now the fog is everywhere ») */
     var an = L.actor('anna', { name: 'anna', x: 1515, y: 900, h: 520 });   /* au premier plan, à droite, comme devant nous */ an.pose = 'radio'; an.set('radio');   /* elle parle à Tom dans sa radio : elle la garde après chaque phrase */ an.el.classList.add('enter');
     await L.say('anna_a1', { who: 'anna' }); await L.say('anna_a2', { who: 'anna' }); await L.say('anna_a3', { who: 'anna' });
     L.play('whoosh'); await L.say('tom_lost1', { who: 'tom' });
@@ -209,14 +219,24 @@
     var COL = [[255, 214, 94], [255, 110, 110], [126, 224, 255], [185, 140, 255], [141, 255, 154], [255, 157, 226], [255, 250, 235]];
     var ZONES = [[90, 640, 60, 220], [760, 1400, 40, 105], [1440, 1560, 60, 190]];   /* le ciel libre : à gauche, au-dessus de l'auberge, à droite */
     function col() { return COL[Math.floor(Math.random() * COL.length)]; }
-    function launch(big) {
-      var z = ZONES[Math.random() < 0.5 ? 0 : (Math.random() < 0.65 ? 1 : 2)], tx = z[0] + Math.random() * (z[1] - z[0]), ty = z[2] + Math.random() * (z[3] - z[2]);
-      rk.push({ sx: tx + Math.random() * 80 - 40, tx: tx, ty: ty, t: 0, d: 850 + Math.random() * 300, big: big, c: col() });
+    function launch(big, type, zi) {
+      var z = ZONES[zi != null ? zi % 3 : (Math.random() < 0.5 ? 0 : (Math.random() < 0.65 ? 1 : 2))], tx = z[0] + Math.random() * (z[1] - z[0]), ty = z[2] + Math.random() * (z[3] - z[2]);
+      rk.push({ sx: tx + Math.random() * 80 - 40, tx: tx, ty: ty, t: 0, d: 850 + Math.random() * 300, big: big, type: type || 'peony', c: col() });
     }
+    var lastBoom = 0;
+    /* peony = la boule classique ; ring = un anneau net ; crackle = des étincelles qui scintillent ; willow = le saule doré qui retombe lentement */
     function burst(r) {
-      var n = r.big ? 110 : 80, v0 = r.big ? 4.4 : 3.5, c2 = col();
-      for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2 + Math.random() * 0.12, v = v0 * (0.55 + Math.random() * 0.45); sp.push({ x: r.tx, y: r.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.010 + Math.random() * 0.008, c: Math.random() < 0.3 ? c2 : r.c }); }
-      if (!L._fin) L.play('boom', r.big);
+      var ty = r.type, n = r.big ? 110 : 80, v0 = r.big ? 4.4 : 3.5, c2 = col();
+      if (r.big === 2) { n = 160; v0 = 5.6; }   /* le bouquet final : les plus grosses bombes */
+      if (ty === 'willow') { n = r.big ? 130 : 90; v0 = r.big === 2 ? 4.2 : 3.4; } else if (ty === 'ring') n = 72;
+      for (var i = 0; i < n; i++) {
+        var a = i / n * Math.PI * 2 + Math.random() * 0.12, v = ty === 'ring' ? v0 * (0.94 + Math.random() * 0.06) : v0 * (0.55 + Math.random() * 0.45);
+        var p = { x: r.tx, y: r.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.010 + Math.random() * 0.008, c: Math.random() < 0.3 ? c2 : r.c };
+        if (ty === 'willow') { p.c = Math.random() < 0.8 ? [255, 196, 98] : [255, 240, 200]; p.dec = 0.0055 + Math.random() * 0.004; p.gr = 0.075; p.tw = 1; }
+        else if (ty === 'crackle') { p.tw = 1; p.dec = 0.008 + Math.random() * 0.006; }
+        sp.push(p);
+      }
+      var now = performance.now(); if (!L._fin && now - lastBoom > 110) { lastBoom = now; L.play('boom', r.big); }   /* pas plus d'un « boum » tous les 110 ms : fort, mais jamais saturé */
     }
     function frame(now) {
       if (!cv.parentNode) return;
@@ -230,14 +250,23 @@
         if (p >= 1) { burst(r); rk.splice(i, 1); }
       }
       for (var j = sp.length - 1; j >= 0; j--) {
-        var s = sp[j]; s.x += s.vx * k; s.y += s.vy * k; s.vy += 0.045 * k; s.vx *= Math.pow(0.985, k); s.vy *= Math.pow(0.985, k); s.life -= s.dec * k;
+        var s = sp[j]; s.x += s.vx * k; s.y += s.vy * k; s.vy += (s.gr || 0.045) * k; s.vx *= Math.pow(0.985, k); s.vy *= Math.pow(0.985, k); s.life -= s.dec * k;
         if (s.life <= 0) { sp.splice(j, 1); continue; }
-        g.fillStyle = 'rgba(' + s.c[0] + ',' + s.c[1] + ',' + s.c[2] + ',' + s.life.toFixed(2) + ')'; g.fillRect(s.x - 2, s.y - 2, 4, 4);
+        g.fillStyle = 'rgba(' + s.c[0] + ',' + s.c[1] + ',' + s.c[2] + ',' + (s.tw && Math.random() < 0.35 ? s.life * 0.2 : s.life).toFixed(2) + ')'; g.fillRect(s.x - 2, s.y - 2, 4, 4);
       }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    return { finale: function () { for (var i = 0; i < 7; i++) setTimeout(function () { launch(true); }, i * 420); } };
+    /* le bouquet final (après « Goodbye, and see you soon! ») : ça monte en cadence, une rafale, puis tout le ciel s'allume d'un coup */
+    return { finale: function () {
+      var T = ['peony', 'ring', 'crackle', 'willow'], t = 0, i;
+      function at(d, big, ty, zi) { setTimeout(function () { if (cv.parentNode) launch(big, ty, zi); }, L.fast ? 10 : d); }
+      for (i = 0; i < 14; i++) { t += 420 - i * 18; at(t, i % 3 === 0, T[i % 4], i); }   /* ≈ 4 s : de plus en plus vite */
+      for (i = 0; i < 18; i++) { t += 120; at(t, true, T[(i + 1) % 4], i); }           /* ≈ 2 s : la rafale */
+      t += 700;
+      for (i = 0; i < 12; i++) at(t + i * 25, 2, i % 3 === 2 ? 'willow' : (i % 3 ? 'crackle' : 'peony'), i);   /* le bouquet : 12 d'un coup sur tout le ciel */
+      at(t + 1500, 2, 'willow', 1); at(t + 1600, 2, 'willow', 0); at(t + 1700, 2, 'willow', 2);         /* et trois saules dorés pour finir */
+    } };
   }
   /* ---------- le gâteau de Rosa : il apparaît au-dessus de sa bulle pendant « This cake is for you », puis vient vers Sophia ---------- */
   function showCake() {

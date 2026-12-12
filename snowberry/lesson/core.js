@@ -255,12 +255,20 @@
   function dur(text) { return L.fast ? 20 : Math.min(7000, 900 + 60 * text.length); }
 
   /* ---------- bulle de parole ---------- */
+  var bRun = 0;
+  /* les mots de la bulle s'allument au moment où la voix les dit (même mesure que la phrase de Sophia, horloge du son) */
+  function bubbleLight(buf, st) {
+    var ws = [].slice.call(document.querySelectorAll('#bubble span.bw')); if (!ws.length || !AC || L.fast) return;
+    var my = bRun, ts = wordTimes(buf, ws.map(function (x) { return x.textContent.length + 1; })), lat = AC.outputLatency || AC.baseLatency || 0, i = 0;
+    (function f() { if (my !== bRun) return; var t = AC.currentTime - st - lat + 0.06; while (i < ws.length && ts[i] <= t) ws[i++].classList.add('lit'); if (i < ws.length) requestAnimationFrame(f); })();
+  }
   function bubbleAt(who, text, ear) {
     var b = $('bubble'), a = L.actors[who];
     var nm = L.NAMES[who] || '';
     if (ear && (!a || who === 'sophia')) { b.style.display = 'none'; return; }   /* la voix de Sophia (l'élève) : rien à l'écran, la phrase est dans le panneau */
     if (ear) { b.className = 'ear'; b.innerHTML = L.icons.speaker; b.style.color = 'rgba(160,88,42,.55)'; }   /* un client parle : petit haut-parleur discret, sans cadre */
-    else { b.className = ''; b.style.color = ''; b.innerHTML = (nm ? '<span class="who">' + nm + '</span>' : '') + text; }
+    else { b.className = ''; b.style.color = ''; b.innerHTML = (nm ? '<span class="who">' + nm + '</span>' : '') + text.split(' ').map(function (w) { return '<span class="bw">' + w + '</span>'; }).join(' '); }
+    bRun++;
     b.style.display = 'block'; b.style.opacity = 1;
     var w = b.offsetWidth, h = b.offsetHeight, x, y;
     var pb = ($('stage').classList.contains('ptop') && $('panel').classList.contains('on')) ? $('panel').offsetHeight + 12 : 0;
@@ -302,8 +310,8 @@
           if (buf && AC) { var rad = !!L.radio[who], s = AC.createBufferSource(), dst = rad ? radioChain() : gVoice, st = AC.currentTime + (rad ? .08 : 0); s.buffer = buf; curSrc = s; L._fin = fin; L.musicDuck(1);
             if (o.mask && !L.fast) curHiss = masked(s, o.mask, st, buf.duration, dst); else s.connect(dst);
             s.onended = function () { if (rad) crackle(.12); if (L._fin === fin) fin(); };
-            if (rad) crackle(.14); s.start(st); }
-          else { L._fin = fin; setTimeout(function () { if (L._fin === fin) fin(); }, dur(text)); }
+            if (rad) crackle(.14); s.start(st); if (!o.silent && !hide) bubbleLight(buf, st); if (o.onStart) o.onStart(buf, st); }
+          else { L._fin = fin; if (o.onStart) o.onStart(null, 0); setTimeout(function () { if (L._fin === fin) fin(); }, dur(text)); }
         });
       });
     });
@@ -497,9 +505,29 @@
   };
   /* la phrase de Sophia est écrite : la voix la redit (les mots s'allument), « Your turn! », puis « Again » / « I said it! ».
      Le jeu n'entend pas Sophia : c'est « I said it! » qui compte, jamais avant que la phrase ait été redite et le mot « Your turn! » passé. */
+  /* instants des mots d'une voix enregistrée (secondes depuis son début) : on mesure où la voix parle (énergie par tranches de 10 ms),
+     on répartit les mots sur le temps parlé selon leur longueur, et un mot qui tombe juste avant une pause passe après elle */
+  function wordTimes(buf, lens) {
+    var key = lens.join(',');
+    if (buf.__wt && buf.__wt.k === key) return buf.__wt.t;
+    var c = buf.getChannelData(0), fr = Math.max(1, Math.floor(buf.sampleRate / 100)), nf = Math.floor(c.length / fr), e = [], pk = 0, i, j, k;
+    for (i = 0; i < nf; i++) { var s = 0, q = 0; for (j = i * fr; j < (i + 1) * fr; j += 4) { s += c[j] * c[j]; q++; } e.push(Math.sqrt(s / q)); if (e[i] > pk) pk = e[i]; }
+    var th = Math.max(pk * 0.025, 0.002), on = e.map(function (v) { return v > th; });
+    for (i = 0; i < nf; i++) if (!on[i]) { j = i; while (j < nf && !on[j]) j++; if (i > 0 && j < nf && j - i < 6) for (k = i; k < j; k++) on[k] = true; i = j; }   /* une coupure de moins de 60 ms (une consonne) n'est pas une pause */
+    var cum = [], v = 0; for (i = 0; i < nf; i++) { cum.push(v); if (on[i]) v++; }
+    var tot = lens.reduce(function (a, b) { return a + b; }, 0), acc = 0, out = [];
+    lens.forEach(function (l) {
+      var goal = v * acc / tot, f = 0; acc += l;
+      while (f < nf - 1 && (cum[f] < goal || !on[f])) f++;
+      for (k = f; k < Math.min(nf, f + 8); k++) if (!on[k]) { j = k; while (j < nf && !on[j]) j++; if (j - k >= 12 && j < nf) f = j; break; }   /* juste avant une pause : le mot vient après */
+      out.push(f / 100);
+    });
+    buf.__wt = { k: key, t: out };
+    return out;
+  }
   L.sayIt = function (id) {
     return new Promise(function (res) {
-      var m = $('mic'), ag = $('again'), run = 0, spans = [], text = '';
+      var m = $('mic'), ag = $('again'), run = 0, spans = [], text = '', vts = null;
       m.className = 'btn go'; m.innerHTML = L.icons.check + ' I said it!'; ag.className = 'btn alt'; ag.innerHTML = L.icons.speaker + ' Again';
       function hide() { m.style.display = 'none'; ag.style.display = 'none'; }
       function prep() {
@@ -510,21 +538,38 @@
         }
         spans = [].slice.call(d.querySelectorAll('span.w')); text = d.textContent; spans.forEach(function (x) { x.classList.remove('lit'); });
       }
-      /* les mots s'allument l'un après l'autre, au rythme de la voix (durée totale en ms) ; rend la main quand le dernier est allumé */
-      function lightUp(total, my) {
+      /* les mots s'allument l'un après l'autre, au rythme de la voix (durée totale en ms) ; rend la main quand le dernier est allumé.
+         ts (facultatif) : l'instant de chaque mot en secondes, mesuré sur la voix (vts) */
+      function lightUp(total, my, ts) {
         return new Promise(function (done) {
           var tot = spans.reduce(function (a, x) { return a + x.textContent.length + 1; }, 0), c = 0, lead = Math.min(250, total * 0.08);
-          spans.forEach(function (x) { var at = lead + (total - lead) * c / tot; c += x.textContent.length + 1; setTimeout(function () { if (my === run) x.classList.add('lit'); }, at); });
+          spans.forEach(function (x, i) { var at = ts ? ts[i] * 1000 : lead + (total - lead) * c / tot; c += x.textContent.length + 1; setTimeout(function () { if (my === run) x.classList.add('lit'); }, at); });
           setTimeout(function () { if (my === run) done(); }, total + 120);
+        });
+      }
+      /* pendant la voix : chaque mot s'allume quand on l'entend. Les instants viennent de la voix elle-même (les silences et
+         les pauses ne font pas avancer le surlignage) et l'horloge est celle du son : jamais d'avance ni de retard qui s'accumule */
+      function lightVoice(buf, st, my) {
+        var ts = wordTimes(buf, spans.map(function (x) { return x.textContent.length + 1; })), lat = (AC && (AC.outputLatency || AC.baseLatency)) || 0, i = 0;
+        vts = ts;
+        return new Promise(function (done) {
+          (function f() {
+            if (my !== run || !AC) return done();
+            var t = AC.currentTime - st - lat + 0.06;   /* 60 ms d'avance : le temps que la couleur change */
+            while (i < spans.length && ts[i] <= t) spans[i++].classList.add('lit');
+            if (i < spans.length) requestAnimationFrame(f); else done();
+          })();
         });
       }
       async function round(listen) {
         var my = ++run; hide(); L.cur = { type: 'listen' }; L.setHelp(null); prep();
         var dur = id ? await L.voiceDur(id) * 1000 : 0, est = dur || (700 + 60 * text.length);
         if (L.fast) est = 30;
-        if (listen && id) {                       /* la voix redit la phrase, les mots s'allument */
-          var lp = lightUp(L.fast ? 30 : est, my);
-          await Promise.all([L.say(id, { who: 'sophia', ear: true }), lp]);
+        if (listen && id) {                       /* la voix redit la phrase, les mots s'allument au moment où la voix les dit */
+          var lpOk, lp = new Promise(function (ok) { lpOk = ok; });
+          var sp = L.say(id, { who: 'sophia', ear: true, onStart: function (buf, st) { (buf && !L.fast ? lightVoice(buf, st, my) : lightUp(L.fast ? 30 : est, my)).then(lpOk); } });
+          sp.then(lpOk, lpOk);
+          await Promise.all([sp, lp]);
           if (my !== run) return;
           spans.forEach(function (x) { x.classList.remove('lit'); });
         }
@@ -533,7 +578,7 @@
         /* à elle : les mots s'allument tout seuls, SANS le son, un peu plus lentement que la voix ; « I said it! » ne s'active qu'à la fin */
         L.cur = { type: 'follow' }; m.className = 'btn go dis'; m.style.display = 'inline-flex'; ag.style.display = 'inline-flex'; L.placeBtns();
         L.setHelp(function () { round(true); });
-        await lightUp(L.fast ? 30 : est * 1.15, my);
+        await lightUp(L.fast ? 30 : est * 1.15, my, (!L.fast && vts) ? vts.map(function (t) { return 0.15 + (t - vts[0]) * 1.15; }) : null);
         if (my !== run) return;
         L.cur = { type: 'sayit' }; m.className = 'btn go'; m.style.display = 'inline-flex'; L.play('pop');
         if (L.fast) setTimeout(function () { if (m.style.display !== 'none') m.onclick(); }, 20);

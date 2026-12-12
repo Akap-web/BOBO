@@ -260,6 +260,8 @@ html,body{margin:0;height:100%;background:#2b1d14;overflow:hidden;font-family:-a
 #bubble.ear{background:none;border:none;box-shadow:none;padding:0;min-width:0;max-width:none}
 #bubble.ear svg{width:46px;height:46px}
 .sent span.w.lit{transition:color .1s,background .1s}
+#bubble span.bw{border-radius:6px;transition:color .1s,background .1s,box-shadow .1s}
+#bubble span.bw.lit{color:#fff;background:#c4472f;box-shadow:0 0 0 3px #c4472f}   /* bulles : les mots s'allument au moment où la voix les dit, comme la phrase de Sophia */
 /* fête : feu d'artifice (canvas dans le calque des personnages, derrière eux) et gâteau de Rosa */
 .fwx{position:absolute;left:0;top:0;width:1600px;height:470px;z-index:1;pointer-events:none}
 .cakefx{position:absolute;height:200px;z-index:41;pointer-events:none;opacity:0;-webkit-filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));-webkit-transform:scale(.3);transform:scale(.3);transition:opacity .4s,-webkit-transform .55s cubic-bezier(.3,1.6,.5,1);transition:opacity .4s,transform .55s cubic-bezier(.3,1.6,.5,1)}
@@ -275,6 +277,9 @@ html,body{margin:0;height:100%;background:#2b1d14;overflow:hidden;font-family:-a
 .tomz .tzin img{position:absolute;height:453px;width:auto}
 .tomz.pz .tzin{animation:tzpop .35s ease-out}
 .tomz.talk .tzin{animation:tztalk .5s ease-in-out infinite alternate}
+.tomz .tzb{position:absolute;left:0;top:0;width:100%;height:100%}
+.tomz .tzb.bob{animation:tzbob .35s ease-in-out infinite alternate}
+@keyframes tzbob{from{-webkit-transform:translateY(0);transform:translateY(0)}to{-webkit-transform:translateY(-16px);transform:translateY(-16px)}}
 @keyframes tzpop{0%{-webkit-transform:scale(.9);transform:scale(.9)}100%{-webkit-transform:scale(1);transform:scale(1)}}
 @keyframes tztalk{0%{border-color:#7a4b2a}100%{border-color:#e0832e}}
 /* professeur : bouton « passer » à gauche de la roue dentée (seulement si la case du panneau est cochée) */
