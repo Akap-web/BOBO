@@ -187,9 +187,10 @@
   /* ---------- musique d'ambiance : une piste par décor, fondu enchaîné, plus basse quand une voix parle ----------
      Les pistes sont des mp3 coupés en morceaux (music/<nom>_1.bin ...) décrits dans music/index.json.
      Sans index (ou sans le fichier) : aucun son de plus, rien ne change. */
-  var mIdx = null, mBuf = {}, mCur = null, mWant = null, mDuck = 0, mDuckT = 0;
-  function musLevel() { var v = (L.vol.music == null) ? 0.6 : L.vol.music; return v * 0.6 * (mDuck ? 0.45 : 1); }
+  var mIdx = null, mBuf = {}, mCur = null, mWant = null, mDuck = 0, mDuckT = 0, mBoost = 0;
+  function musLevel() { var v = (L.vol.music == null) ? 0.6 : L.vol.music; return Math.min(1, v * 0.6 * (mDuck ? 0.45 : 1) * (mBoost ? 1.8 : 1)); }
   function musApply(tc) { if (gMus && AC) { try { gMus.gain.setTargetAtTime(musLevel(), AC.currentTime, tc); } catch (e) {} } }
+  L.musicBoost = function (on) { mBoost = on ? 1 : 0; musApply(0.4); };   /* la musique monte (ex. : c'est Marco qui joue) */
   L.musicDuck = function (on) { clearTimeout(mDuckT); if (on) { mDuck = 1; musApply(0.2); } else mDuckT = setTimeout(function () { mDuck = 0; musApply(0.6); }, 450); };
   L.loadMusicIndex = function () {
     if (L.fast && !/[?&]music=1/.test(location.search)) { mIdx = {}; return Promise.resolve(); }
