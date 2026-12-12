@@ -52,8 +52,10 @@
       { id: 'weber_w1', who: 'weber' }, { id: 'weber_w2', who: 'weber' }, { id: 'weber_w3', who: 'weber' }, { id: 'weber_w4', who: 'weber' }
     ],
     rules: [{ id: 'tari_t4' }, { id: 'tari_t5', step: 1 }, { id: 'tari_t6', step: 0 }, { id: 'tari_t7' }, { id: 'tari_t8' }],
-    assets: ['bg_reception_day', 'bg_kitchen', 'bg_reception_eve', 'bg_inn_night', 'bg_room_view', 'bg_room_quiet', 'key', 'bell', 'suitcase']
+    /* chargement progressif : « assets » = l'intro seulement (avant Play) ; le reste vient après Play, un client à l'avance (inn.js : setFor) */
+    assets: ['bg_reception_day', 'bg_kitchen', 'key', 'bell', 'suitcase']
   };
-  ['weber', 'tom', 'clara', 'hana', 'marco', 'lily'].forEach(function (c) { ['base', 'blink', 'joy', 'talk', 'hmm'].forEach(function (s) { if (!(c === 'clara' && s === 'joy')) window.INN.assets.push(c + '_' + s); }); });
-  ['weber', 'tom', 'clara', 'hana', 'marco', 'lily'].forEach(function (c) { window.INN.assets.push(c + '_mouth'); });
+  /* les images d'un personnage (Clara n'a pas de pose « joy ») */
+  window.INN.sprites = function (c) { return ['base', 'blink', 'joy', 'talk', 'hmm', 'mouth'].filter(function (s) { return !(c === 'clara' && s === 'joy'); }).map(function (s) { return c + '_' + s; }); };
+  window.INN.assets = window.INN.assets.concat(window.INN.sprites('weber'));
 })();

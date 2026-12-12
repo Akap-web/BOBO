@@ -84,7 +84,7 @@
   async function mapPhase() {
     L.bg('village', true); var bd = $('bgwrap').lastChild; bd.style.transition = 'transform 22s linear'; bd.style.transformOrigin = '45% 60%'; setTimeout(function () { bd.style.transform = 'scale(1.18)'; }, 50);
     await L.say('tari_t11', { who: 'tari' }); await L.say('tari_t12', { who: 'tari' }); await L.say('tari_t13', { who: 'tari' });
-    await L.fade(true); L.bg('map', true); var fog = el('div'); fog.id = 'fog'; fog.style.setProperty('--fx', '-60%'); $('stage').insertBefore(fog, $('actors')); $('actors').style.zIndex = 6;   /* Anna et Tom restent nets, devant le brouillard */ await L.fade(false);
+    await L.fade(true); await L.need(C.sets.map); L.preload(C.sets.repair); L.bg('map', true); var fog = el('div'); fog.id = 'fog'; fog.style.setProperty('--fx', '-60%'); $('stage').insertBefore(fog, $('actors')); $('actors').style.zIndex = 6;   /* Anna et Tom restent nets, devant le brouillard */ await L.fade(false);
     var an = L.actor('anna', { name: 'anna', x: 1515, y: 900, h: 520 });   /* au premier plan, à droite, comme devant nous */ an.set('radio'); an.el.classList.add('enter');
     await L.say('anna_a1', { who: 'anna' }); await L.say('anna_a2', { who: 'anna' }); await L.say('anna_a3', { who: 'anna' });
     L.play('whoosh'); await L.say('tom_lost1', { who: 'tom' });
@@ -113,7 +113,7 @@
     });
   }
   async function repair() {
-    await L.fade(true); L.clearActors(); var f = $('fog'); if (f) f.remove(); L.bg('engine', true);
+    await L.fade(true); await L.need(C.sets.repair); L.preload(C.sets.ride); L.preload(C.sets.party); L.clearActors(); var f = $('fog'); if (f) f.remove(); L.bg('engine', true);
     var otto = L.actor('otto', { name: 'otto', x: 1060, y: 890, h: 520 }), leo = L.actor('leo', { name: 'leo', x: 1380, y: 890, h: 520 });
     var board = el('div', 'board'); board.style.top = '100px'; var lamps = []; for (var k = 0; k < 5; k++) { var l = el('div', 'lamp'); board.appendChild(l); lamps.push(l); } $('stage').appendChild(board);
     await L.fade(false);
@@ -141,7 +141,7 @@
 
   /* ---------- phase 3 : la cabine, puis la fête ---------- */
   async function ride() {
-    await L.fade(true); L.clearActors(); L.bg('village', true);
+    await L.fade(true); await L.need(C.sets.ride); L.preload(C.sets.party); L.clearActors(); L.bg('village', true);
     var bd = $('bgwrap').lastChild, cab = el('img'); cab.src = L.img.cabin; cab.style.cssText = 'position:absolute;height:150px;left:740px;top:-40px;transition:left 9s linear,top 9s linear;transform:translateX(-50%)';
     bd.appendChild(cab); bd.style.transition = 'transform 9s linear'; bd.style.transformOrigin = '40% 50%'; await L.fade(false);
     setTimeout(function () { cab.style.left = '300px'; cab.style.top = '470px'; bd.style.transform = 'scale(1.3)'; }, 60);
@@ -160,7 +160,7 @@
     });
   }
   async function party() {
-    await L.fade(true); L.clearActors(); L.bg('party', true);
+    await L.fade(true); await L.need(C.sets.party); L.clearActors(); L.bg('party', true);
     C.PARTY.forEach(function (p, n) { var a = L.actor(p[0], { name: p[1] === 'marco_cello' ? 'marco_cello' : p[0], x: 110 + n * 137, y: (n % 2 ? 835 : 875), h: n % 2 ? 320 : 352 }); a.el.classList.add('enter'); a.el.style.animationDelay = (n * 0.08) + 's'; });
     await L.fade(false); L.play('cheer');
     await L.say('tari_t19', { who: 'tari' });
@@ -187,6 +187,9 @@
   });
   window.CAB_main = async function () {
     var ph = L.load('cable_phase', 0); if (ph >= 3) ph = 0;
+    /* chargement progressif : on commence par les images de la phase où l'on reprend, puis la suivante */
+    var order = [C.sets.map, C.sets.repair, C.sets.ride, C.sets.party].slice(ph);
+    L.preload(order[0]); if (order[1]) L.preload(order[1]);
     if (ph < 1) await mapPhase();
     if (ph < 2) await repair();
     await ride(); await party();
