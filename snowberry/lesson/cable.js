@@ -32,10 +32,11 @@
     var f = $('fog'); if (f) { f.style.setProperty('--fx', (x / 16) + '%'); f.style.setProperty('--fy', ((y - 14) / 9) + '%'); }
   }
   /* le brouillard est épais au départ ; il ne s'éclaircit qu'à mesure que Tom avance (la trouée autour de lui s'agrandit) */
-  /* plus Tom avance, plus le brouillard s'éclaircit, très légèrement (en 2 s, sans à-coup) ; il ne se dissipe en entier qu'une fois Tom à la gare */
+  /* plus Tom avance, plus le brouillard s'éclaircit (en 2 s, sans à-coup), très légèrement au début, davantage près du téléphérique ; il ne se dissipe en entier qu'une fois Tom à la gare */
   function fogStep(n) {
     var f = $('fog'); if (!f) return;
-    var a0 = parseFloat(f.style.getPropertyValue('--fo')) || .985, b0 = parseFloat(f.style.getPropertyValue('--fo2')) || .80, a1 = .985 - n * .016, b1 = .80 - n * .014, t0 = performance.now();
+    var FO = [.985, .969, .953, .937, .89, .78, .74], FO2 = [.80, .786, .772, .758, .70, .58, .54];   /* après le pont (« path ») puis tout près de la gare (« far ») : nettement plus clair */
+    var a0 = parseFloat(f.style.getPropertyValue('--fo')) || .985, b0 = parseFloat(f.style.getPropertyValue('--fo2')) || .80, a1 = FO[Math.min(n, 6)], b1 = FO2[Math.min(n, 6)], t0 = performance.now();
     (function g(now) { var k = Math.min(1, ((now || performance.now()) - t0) / (L.fast ? 10 : 2000)); f.style.setProperty('--fo', (a0 + (a1 - a0) * k).toFixed(3)); f.style.setProperty('--fo2', (b0 + (b1 - b0) * k).toFixed(3)); if (k < 1) requestAnimationFrame(g); })();
   }
   function fogWalk() { var f = $('fog'); if (!f) return; f.style.setProperty('--r0', '26px'); f.style.setProperty('--g1', '30px'); f.style.setProperty('--g2', '56px'); f.style.setProperty('--fo', '.985'); f.style.setProperty('--fo2', '.80'); }   /* pendant la marche : très épais, on ne voit que Tom et ce qui le touche (≈ 55 px autour de lui : au rocher, on voit le gros rocher et les épines) */
@@ -121,6 +122,7 @@
     L.say('anna_a4', { who: 'anna' });
     await findTom();
     L.musicPrefetch(['cable_engine']);   /* la musique de la salle des machines arrive pendant la carte */
+    setTimeout(function () { if (L.harpPrep) L.harpPrep(); }, 4000);   /* la harpe du brouillard qui se lève, préparée pendant la marche */
     tomMake(P.bench[0], P.bench[1], 'radio'); L.sparks(P.bench[0], P.bench[1] - 60, 14); L.play('pop'); fog.style.setProperty('--fx', P.bench[0] / 16 + '%'); fog.style.setProperty('--fy', (P.bench[1] - 14) / 9 + '%'); fogWalk();
     await L.say('tom_where', { who: 'tom' });
     for (var i = 0; i < C.STEPS.length; i++) await runStep(i);

@@ -139,6 +139,45 @@
     var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); f.type = 'lowpass'; f.frequency.value = 300; s.buffer = b; g.gain.value = v;
     s.connect(f); f.connect(g); g.connect(gSfx); s.start(AC.currentTime);
   }
+  /* harpe : corde pincée calculée une fois par note (Karplus-Strong, délai fractionnaire pour rester juste dans l'aigu) */
+  var harpCache = {}, harpVerb = null;
+  function harpData(f, sr) {
+    var T = f < 300 ? 5 : f < 700 ? 4.2 : f < 1400 ? 3.6 : 3.2, L0 = Math.floor(sr * (Math.min(T, 4.5) + 0.3)), y = new Float32Array(L0);   /* T : tenue voulue (le filtre de la boucle raccourcit encore l'aigu) */
+    var s = Math.max(0.08, Math.min(0.5, 150 / f)), D = sr / f, N = Math.floor(D - s - 0.5), dl = D - s - N, eta = (1 - dl) / (1 + dl);   /* s : filtre de la boucle (plus léger dans l'aigu) ; dl : reste de délai fait par un passe-tout, qui n'étouffe pas les aigus */
+    var g = Math.pow(0.001, 1 / (f * T)), pk = 0, lp0 = 0, ap0 = 0, i, x, lf, ap;
+    for (i = 0; i < L0; i++) {
+      x = 0; if (i < N) { x = i / N; x = ((x < 0.3 ? x / 0.3 : (1 - x) / 0.7) - 0.5) * 0.8 + (Math.random() - 0.5) * 0.25; }   /* doigt qui pince au tiers de la corde + un peu de souffle */
+      lf = (1 - s) * (i >= N ? y[i - N] : 0) + s * (i >= N + 1 ? y[i - N - 1] : 0);
+      ap = eta * lf + lp0 - eta * ap0; lp0 = lf; ap0 = ap;
+      y[i] = x + g * ap;
+      if (Math.abs(y[i]) > pk) pk = Math.abs(y[i]);
+    }
+    var fade = Math.floor(sr * 0.25); for (i = 0; i < L0; i++) { y[i] = y[i] / (pk || 1) * 0.9; if (i > L0 - fade) y[i] *= (L0 - i) / fade; }
+    return y;
+  }
+  function harpBuf(f) {
+    var k = Math.round(f); if (harpCache[k]) return harpCache[k];
+    var y = harpData(f, AC.sampleRate), b = AC.createBuffer(1, y.length, AC.sampleRate); b.getChannelData(0).set(y); harpCache[k] = b; return b;
+  }
+  function harpBus() {   /* sortie sèche + réverbération (salle de 2,6 s fabriquée avec du bruit qui s'éteint) */
+    var g = AC.createGain(); g.connect(gSfx);
+    try {
+      if (!harpVerb) {
+        var sr = AC.sampleRate, n = Math.floor(sr * 2.6), ir = AC.createBuffer(2, n, sr), ch, i, lp, d;
+        for (ch = 0; ch < 2; ch++) { d = ir.getChannelData(ch); lp = 0; for (i = 0; i < n; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.3; d[i] = lp * Math.pow(1 - i / n, 2.5); } }
+        var cv = AC.createConvolver(), w = AC.createGain(); cv.buffer = ir; w.gain.value = 0.35; cv.connect(w); w.connect(gSfx); harpVerb = cv;
+      }
+      g.connect(harpVerb);
+    } catch (e) {}
+    return g;
+  }
+  var HARP_UP = [262, 330, 392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760], HARP_F = [175, 220, 262, 330, 440, 523, 659], HARP_C = [131, 196, 262, 294, 330, 392, 523, 587, 784];
+  L.harpPrep = function () {   /* calcule les cordes à l'avance, une note toutes les 80 ms, pour que le son parte sans à-coup */
+    if (!AC) return; var all = HARP_UP.concat(HARP_F, HARP_C), k = 0;
+    (function nx() { if (k >= all.length) { try { harpBus(); } catch (e) {} return; } try { harpBuf(all[k++]); } catch (e) {} setTimeout(nx, 80); })();   /* puis la réverbération */
+  };
+  function pluck(f, t0, v, bus) { var s = AC.createBufferSource(), g = AC.createGain(); s.buffer = harpBuf(f); g.gain.value = v; s.connect(g); g.connect(bus); s.start(AC.currentTime + t0); }
+  function chime(f, t0, v, bus) { tone(f, t0, 3.2, 'sine', v, 0, bus); tone(f * 2.76, t0, 1.2, 'sine', v * 0.35, 0, bus); tone(f * 5.4, t0, 0.5, 'sine', v * 0.12, 0, bus); }   /* carillon : partiels non harmoniques, comme un tube de métal */
   L.sfx = {
     tap: function () { tone(660, 0, 0.07, 'triangle', 0.25); },
     put: function () { tone(440, 0, 0.09, 'triangle', 0.3, 520); },
@@ -160,10 +199,12 @@
     cheer: function () { [392, 523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.5, 'triangle', 0.2); }); },
     song: function () { var m = [[392, 0.5], [523, 0.5], [659, 0.5], [784, 1], [659, 0.5], [523, 0.5], [587, 1], [494, 0.5], [587, 0.5], [698, 0.5], [880, 1], [784, 0.5], [659, 0.5], [523, 1.5]], t = 0; m.forEach(function (n) { tone(n[0], t, n[1] * 0.55, 'sawtooth', 0.07); tone(n[0] / 2, t, n[1] * 0.55, 'sine', 0.1); t += n[1] * 0.55; }); },
     boom: function (big) { thump(big ? 2.6 : 2.0, big ? 1.3 : 1.0); tone(big ? 95 : 110, 0, big ? 0.7 : 0.55, 'sine', big ? 0.45 : 0.35, 38); for (var i = 0; i < (big ? 9 : 6); i++) noise(0.3 + i * 0.07 + Math.random() * 0.05, 0.03, 0.06, 3500); },   /* explosions bien plus fortes (≈ ×3), un coup sourd + un grave qui descend */
-    chimes: function (t) {   /* glissando de harpe qui monte (gamme pentatonique), puis quelques carillons qui tintent */
-      t = t || 0;
-      [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093].forEach(function (f, i) { var s = t + i * 0.055; tone(f, s, 1.4, 'sine', 0.09); tone(f * 2, s, 0.5, 'triangle', 0.02); });
-      [[0.8, 2349], [1.0, 1760], [1.25, 2637], [1.55, 2093], [1.9, 3136]].forEach(function (c) { tone(c[1], t + c[0], 1.8, 'sine', 0.06); tone(c[1] * 2.76, t + c[0], 0.7, 'sine', 0.02); });
+    chimes: function (t) {   /* le brouillard se lève (≈ 6 s) : glissando de harpe qui monte, deux accords arpégés (fa, puis do), carillons qui tintent, le tout dans une petite réverbération */
+      if (!AC) return; t = t || 0; var bus = harpBus();
+      HARP_UP.forEach(function (f, i) { pluck(f, t + i * 0.075 - i * i * 0.0012, 0.15 + 0.03 * Math.sin(i * 1.7), bus); });
+      HARP_F.forEach(function (f, i) { pluck(f, t + 1.15 + i * 0.085, 0.12, bus); });
+      HARP_C.forEach(function (f, i) { pluck(f, t + 2.5 + i * 0.095, 0.12 - i * 0.004, bus); });
+      [[1.5, 2349], [1.8, 1760], [2.15, 2637], [2.55, 2093], [3.0, 3136], [3.45, 2349], [3.95, 2637], [4.6, 2093], [5.3, 3136]].forEach(function (c, k) { chime(c[1], t + c[0], 0.05 - k * 0.003, bus); });
     },
     wheel: function () { for (var i = 0; i < 6; i++) tone(500 + i * 40, i * 0.08, 0.06, 'triangle', 0.18); }
   };
