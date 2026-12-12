@@ -124,7 +124,7 @@
     tomMake(P.bench[0], P.bench[1], 'radio'); L.sparks(P.bench[0], P.bench[1] - 60, 14); L.play('pop'); fog.style.setProperty('--fx', P.bench[0] / 16 + '%'); fog.style.setProperty('--fy', (P.bench[1] - 14) / 9 + '%'); fogWalk();
     await L.say('tom_where', { who: 'tom' });
     for (var i = 0; i < C.STEPS.length; i++) await runStep(i);
-    tomSet('joy'); fog.style.transition = 'opacity 2s'; fog.style.opacity = 0; L.play('cheer'); L.sparks(P.station[0], P.station[1] - 60, 20);
+    tomSet('joy'); fog.style.transition = 'opacity 2s'; fog.style.opacity = 0; L.play('cheer'); L.play('chimes', 0.6);   /* le brouillard se dissipe : harpe + carillons */ L.sparks(P.station[0], P.station[1] - 60, 20);
     await L.say('tom_saved', { who: 'tom' }); await L.say('anna_a7', { who: 'anna' }); await L.say('tom_cable', { who: 'tom' });
     L.radio.tom = 0;   /* à la fête, il est là : voix normale */
     L.save('cable_phase', 1);

@@ -160,6 +160,11 @@
     cheer: function () { [392, 523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.5, 'triangle', 0.2); }); },
     song: function () { var m = [[392, 0.5], [523, 0.5], [659, 0.5], [784, 1], [659, 0.5], [523, 0.5], [587, 1], [494, 0.5], [587, 0.5], [698, 0.5], [880, 1], [784, 0.5], [659, 0.5], [523, 1.5]], t = 0; m.forEach(function (n) { tone(n[0], t, n[1] * 0.55, 'sawtooth', 0.07); tone(n[0] / 2, t, n[1] * 0.55, 'sine', 0.1); t += n[1] * 0.55; }); },
     boom: function (big) { thump(big ? 2.6 : 2.0, big ? 1.3 : 1.0); tone(big ? 95 : 110, 0, big ? 0.7 : 0.55, 'sine', big ? 0.45 : 0.35, 38); for (var i = 0; i < (big ? 9 : 6); i++) noise(0.3 + i * 0.07 + Math.random() * 0.05, 0.03, 0.06, 3500); },   /* explosions bien plus fortes (≈ ×3), un coup sourd + un grave qui descend */
+    chimes: function (t) {   /* glissando de harpe qui monte (gamme pentatonique), puis quelques carillons qui tintent */
+      t = t || 0;
+      [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093].forEach(function (f, i) { var s = t + i * 0.055; tone(f, s, 1.4, 'sine', 0.09); tone(f * 2, s, 0.5, 'triangle', 0.02); });
+      [[0.8, 2349], [1.0, 1760], [1.25, 2637], [1.55, 2093], [1.9, 3136]].forEach(function (c) { tone(c[1], t + c[0], 1.8, 'sine', 0.06); tone(c[1] * 2.76, t + c[0], 0.7, 'sine', 0.02); });
+    },
     wheel: function () { for (var i = 0; i < 6; i++) tone(500 + i * 40, i * 0.08, 0.06, 'triangle', 0.18); }
   };
   L.play = function (n) { try { if (L.sfx[n]) L.sfx[n].apply(null, [].slice.call(arguments, 1)); } catch (e) {} };
