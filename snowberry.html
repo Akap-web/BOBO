@@ -2284,7 +2284,7 @@ window.__SND = SND; window.__BOOT = function () {
   function bakeryDone() { try { var t = JSON.parse(get("snowberry_v1")); return !!(t && t.v === 1 && t.st >= 7); } catch (e) { return false; } }
   var DONE = { bakery: bakeryDone, inn: function () { return get("snow_inn_done") === "1"; }, cable: function () { return get("snow_cable_done") === "1"; } };
   var ORDER = ["bakery", "inn", "cable"], PREV = { inn: "bakery", cable: "inn" }, NAME = { bakery: "bakery", inn: "inn" };
-  function open(k) { return k === "bakery" || DONE[PREV[k]]() || get("snow_unlock_" + k) === "1"; }
+  function open(k) { return k === "bakery" || (k === "inn" && DONE.bakery()) || get("snow_unlock_" + k) === "1"; }
   var cards = {}, seen = []; try { seen = JSON.parse(get("snow_hub_seen") || "[]") || []; } catch (e) { seen = []; }
   ORDER.forEach(function (k) { cards[k] = document.querySelector('.hc[data-k="' + k + '"]'); });
   var nextK = null;
@@ -2308,7 +2308,7 @@ window.__SND = SND; window.__BOOT = function () {
   }
   var ask = $("hubask"), cur = null;
   function closeAsk() { ask.className = ""; $("hubt").style.display = "none"; $("hubtb").style.display = ""; $("hubclose").style.display = ""; $("hubclose").textContent = "OK"; $("hubin").value = ""; $("hubem").textContent = ""; }
-  function lockedMsg(k) { $("hubmsg").textContent = k === "inn" ? "This place is still asleep. Finish the bakery first!" : "This place is still asleep. Finish the inn first!"; }
+  function lockedMsg(k) { $("hubmsg").textContent = k === "inn" ? "This place is still asleep. Finish the bakery first!" : "This place is still asleep. Wait for your teacher to open it!"; }
   ORDER.forEach(function (k) {
     cards[k].onclick = function () {
       if (open(k)) { go(k); return; }
