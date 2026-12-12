@@ -309,7 +309,7 @@
     var mouthImg = null, um = L.img[name + '_mouth'];
     if (um && imgs.base) { mouthImg = el('img', 'st'); mouthImg.src = um; mouthImg.style.height = h + 'px'; mouthImg.style.display = 'none'; if (o.flip) mouthImg.style.transform = 'scaleX(-1)'; e.appendChild(mouthImg); }
     (o.layer ? $(o.layer) : $('actors')).appendChild(e);
-    var A = { key: key, name: name, el: e, imgs: imgs, h: h, w: w, cx: o.x, top: o.y - h, cur: 'base', iv: null, blinkT: null };
+    var A = { key: key, name: name, el: e, imgs: imgs, h: h, w: w, cx: o.x, top: o.y - h, cur: 'base', pose: 'base', iv: null, blinkT: null };   /* pose : la posture où il revient après avoir parlé (ex. Anna garde sa radio) */
     A.set = function (s) { if (!imgs[s]) s = (s === 'joy' || s === 'hmm' || s === 'blink') ? 'base' : s; if (!imgs[s]) s = 'base'; for (var k in imgs) imgs[k].style.display = (k === s ? 'block' : 'none'); if (mouthImg) mouthImg.style.display = 'none'; A.cur = s; };
     A.talk = function (on) {
       if (A.iv) { if (A.iv.stop) A.iv.stop(); else clearInterval(A.iv); A.iv = null; if (mouthImg) { mouthImg.style.opacity = 0; } }
@@ -323,9 +323,9 @@
           setTimeout(step, open ? 120 + Math.random() * 90 : 170 + Math.random() * 260 + (Math.random() < 0.18 ? 250 : 0));
         })();
       } else if (imgs.talk) { var f = false; A.iv = setInterval(function () { f = !f; A.set(f ? 'talk' : 'base'); }, 150); } else { e.classList.add('bob'); A.bobbing = true; } }
-      else { if (A.bobbing) { e.classList.remove('bob'); A.bobbing = false; } A.set('base'); }
+      else { if (A.bobbing) { e.classList.remove('bob'); A.bobbing = false; } A.set(A.pose); }
     };
-    A.mood = function (s, ms) { A.set(s); if (ms) setTimeout(function () { A.set('base'); }, ms); };
+    A.mood = function (s, ms) { A.set(s); if (ms) setTimeout(function () { A.set(A.pose); }, ms); };
     A.move = function (x, y) { e.style.left = (x - w / 2) + 'px'; if (y != null) e.style.top = (y - h) + 'px'; A.cx = x; if (y != null) A.top = y - h; };
     A.hop = function () { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); };
     A.shake = function () { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); };

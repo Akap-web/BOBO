@@ -142,13 +142,30 @@
     if (i >= I.guests.length) { var f = ['bg_inn_night']; ['tom', 'clara', 'hana', 'marco', 'lily'].forEach(function (c) { f = f.concat(I.sprites(c)); }); return f; }
     var g = I.guests[i]; return [g.time === 'pm' ? 'bg_reception_day' : 'bg_reception_eve', 'bg_room_view', 'bg_room_quiet'].concat(I.sprites(g.id));
   }
+  /* Mr Weber est très occupé en cuisine : pendant l'accueil, il ne passe au bar que de temps en temps, quelques secondes (fondu) */
+  var wv = 0;
+  function weberStop() { wv++; var a = L.actors.weber; if (a) a.remove(); }
+  function weberVisits() {
+    var my = ++wv;
+    function later(ms, f) { setTimeout(function () { if (my === wv) f(); }, L.fast ? 60 : ms); }
+    function visit() {
+      if (L.actors.weber) return later(20000, visit);
+      var A = L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 }); A.el.style.opacity = 0; void A.el.offsetWidth; A.el.style.opacity = 1;
+      later(6000 + Math.random() * 3000, function () {
+        A.el.style.opacity = 0; setTimeout(function () { if (L.actors.weber === A) A.remove(); }, 600);
+        later(35000 + Math.random() * 30000, visit);
+      });
+    }
+    later(12000 + Math.random() * 15000, visit);
+  }
   async function guest(g, i) {
     busy = true;
     await L.need(setFor(i)); L.preload(setFor(i + 1));
+    if (I.guests[i + 1] && I.guests[i + 1].time === 'eve') L.musicPrefetch(['inn_eve']);
     L.clearActors(); L.bg(g.time === 'pm' ? 'reception_day' : 'reception_eve', true); $('card').style.display = 'none';
     /* musique : le thème de Marco pour sa visite (réception puis chambre), sinon l'ambiance du moment (le soir : inn_eve, et inn_day tant qu'elle n'existe pas) */
     musOn = true; L.music(g.id === 'marco' ? 'marco_theme' : (g.time === 'pm' ? 'inn_day' : 'inn_eve'), { fallback: 'inn_day' });
-    L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 });
+    weberVisits();
     var A = L.actor(g.id, { name: g.id, x: 638, y: 1131, h: 835 }); A.el.classList.add('enter'); L.play('bell');
     await L.fade(false); await L.sleep(500);
     var gq = I.greet[g.time];
@@ -177,11 +194,13 @@
     k.remove();
   }
   async function reveal(g) {
-    await L.fade(true); $('card').style.display = 'none'; L.clearActors(); L.setEar(null);
+    await L.fade(true); weberStop(); $('card').style.display = 'none'; L.clearActors(); L.setEar(null);
     L.bg(g.room === 'view' ? 'room_view' : 'room_quiet', true);
     /* le client se tient sur le plancher, devant le lit (et non sur le pied du lit) */
     var K = L.actor('guest', { name: g.id, x: 1010, y: 885, h: 620 }); K.set('joy'); K.el.classList.add('enter'); L.play('whoosh');
-    var k = el('img', 'keyfx room'); k.src = L.img.key; $('stage').appendChild(k);
+    /* la clef, retournée vers la serrure de la porte de droite, tout près d'elle et à sa taille (pointe juste avant le trou) */
+    var kh = g.room === 'view' ? [1523, 611] : [1448, 658];
+    var k = el('img', 'keyfx room'); k.src = L.img.key; k.style.left = (kh[0] - 118) + 'px'; k.style.top = (kh[1] - 89) + 'px'; $('stage').appendChild(k);
     await L.fade(false); L.sparks(1010, 470, 18); L.play('cheer');
     /* un bouton pour quitter la chambre : l'élève regarde tant qu'elle veut */
     var nb = el('button', 'btn go roomnext', 'Continue &#10140;'); $('stage').appendChild(nb);
@@ -237,7 +256,7 @@
         if (I.story[q].who === 'weber' && !inK) { inK = true; await L.fade(true); L.clearActors(); L.bg('kitchen', true); L.actor('weber', { name: 'weber', x: 960, y: 858, h: 470 }); await L.fade(false); }
         await L.say(I.story[q].id, { who: I.story[q].who });
       }
-      if (inK) { await L.fade(true); L.clearActors(); L.bg('reception_day', true); L.actor('weber', { name: 'weber', x: 1430, y: 790, h: 400 }); await L.fade(false); }
+      if (inK) { await L.fade(true); L.clearActors(); L.bg('reception_day', true); await L.fade(false); }   /* Mr Weber reste dans sa cuisine */
     }
     await L.rules({ key: 'inn_rules', lines: I.rules });
     var p = L.load('inn_prog', 0); if (p >= 5) p = 0;
