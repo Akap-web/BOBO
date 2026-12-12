@@ -239,8 +239,19 @@
     });
   };
 
-  var curSrc = null, chain = Promise.resolve();
-  L.stopVoice = function () { try { if (curSrc) curSrc.stop(); } catch (e) {} if (L._fin) { var f = L._fin; L._fin = null; f(); } };
+  var curSrc = null, curHiss = null, chain = Promise.resolve();
+  L.stopVoice = function () { try { if (curSrc) curSrc.stop(); } catch (e) {} try { if (curHiss) curHiss.stop(); } catch (e) {} curHiss = null; if (L._fin) { var f = L._fin; L._fin = null; f(); } };
+  /* « la radio passe mal » (o.mask = [a, b] en secondes) : la voix se coupe entre a et b et un grésillement la remplace,
+     pour cacher le mot clef d'une direction (le haut-parleur ne souffle plus la réponse) */
+  function masked(s, m, st, d, dst) {
+    var a = Math.max(0, m[0]), z = Math.min(m[1], d), g = AC.createGain();
+    g.gain.setValueAtTime(1, st); g.gain.setValueAtTime(1, st + Math.max(0, a - .025)); g.gain.linearRampToValueAtTime(0, st + a);
+    g.gain.setValueAtTime(0, st + z); g.gain.linearRampToValueAtTime(1, st + z + .025); s.connect(g); g.connect(dst);
+    var sr = AC.sampleRate, len = Math.floor(sr * (z - a + .1)), b = AC.createBuffer(1, len, sr), c = b.getChannelData(0), step = Math.floor(sr / 90), fe = sr * .02, amp = 1;
+    for (var i = 0; i < len; i++) { if (i % step === 0) amp = .3 + Math.random() * .7; c[i] = (Math.random() * 2 - 1) * amp * Math.min(1, i / fe, (len - i) / fe); }
+    var n = AC.createBufferSource(), f = AC.createBiquadFilter(), ng = AC.createGain(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = .7; ng.gain.value = 1.5;
+    n.buffer = b; n.connect(f); f.connect(ng); ng.connect(gVoice); n.start(Math.max(AC.currentTime, st + a - .05)); return n;
+  }
   function dur(text) { return L.fast ? 20 : Math.min(7000, 900 + 60 * text.length); }
 
   /* ---------- bulle de parole ---------- */
@@ -288,9 +299,10 @@
         if (a && a.talk) a.talk(true);
         return new Promise(function (done) {
           var fin = function () { if (L._fin === fin) L._fin = null; L.musicDuck(0); if (a && a.talk) a.talk(false); if (!o.keep) { var b = $('bubble'); b.style.opacity = 0; setTimeout(function () { if (b.style.opacity === '0') b.style.display = 'none'; }, 260); } setTimeout(done, L.fast ? 10 : 380); };
-          if (buf && AC) { var rad = !!L.radio[who], s = AC.createBufferSource(); s.buffer = buf; s.connect(rad ? radioChain() : gVoice); curSrc = s; L._fin = fin; L.musicDuck(1);
+          if (buf && AC) { var rad = !!L.radio[who], s = AC.createBufferSource(), dst = rad ? radioChain() : gVoice, st = AC.currentTime + (rad ? .08 : 0); s.buffer = buf; curSrc = s; L._fin = fin; L.musicDuck(1);
+            if (o.mask && !L.fast) curHiss = masked(s, o.mask, st, buf.duration, dst); else s.connect(dst);
             s.onended = function () { if (rad) crackle(.12); if (L._fin === fin) fin(); };
-            if (rad) { crackle(.14); s.start(AC.currentTime + .08); } else s.start(0); }
+            if (rad) crackle(.14); s.start(st); }
           else { L._fin = fin; setTimeout(function () { if (L._fin === fin) fin(); }, dur(text)); }
         });
       });
@@ -450,6 +462,7 @@
         var k = 0; while (k < n && locked[k]) k++;
         if (k >= n) return;
         var t = tiles.filter(function (x) { return x.w === words[k] && !x.el.classList.contains('used'); })[0]; if (t) t.el.classList.add('glow');
+        var tw = o.twin && o.twin[words[k]], t2 = tw && tiles.filter(function (x) { return x.w === tw && !x.el.classList.contains('used'); })[0]; if (t2) t2.el.classList.add('glow');   /* mot clef d'une direction : la tuile piège s'allume aussi */
       });
       chk.onclick = async function () {
         if (chk.classList.contains('dis')) return;
