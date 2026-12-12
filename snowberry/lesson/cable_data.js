@@ -29,8 +29,8 @@
     /* une direction = une phrase ; « alt » = une phrase qui se comprend mais qui mène Tom au mauvais endroit */
     STEPS: [
       { id: 'sophia_d1', s: 'Go down the path.', extra: ['left', 'bridge'], from: 'bench', to: 'rock', seg: 'bench_rock', arrive: 'tom_at_rock', alt: null },
-      { id: 'sophia_d2', s: 'Turn left at the big rock.', extra: ['right', 'lake'], from: 'rock', to: 'lake', seg: 'rock_lake', arrive: 'tom_at_lake',
-        alt: { s: 'turn right at the big rock', k: 'thorns', seg: 'rock_thorns', pose: 'thorns', line: 'tom_thorns', snd: 'ouch', hot: 'rock' } },
+      { id: 'sophia_d2', s: 'Turn right at the big rock.', extra: ['left', 'lake'], from: 'rock', to: 'lake', seg: 'rock_lake', arrive: 'tom_at_lake',
+        alt: { s: 'turn left at the big rock', k: 'thorns', seg: 'rock_thorns', pose: 'thorns', line: 'tom_thorns', snd: 'ouch', hot: 'rock' } },
       { id: 'sophia_d3', s: 'Go past the lake.', extra: ['into', 'rock'], from: 'lake', to: 'bridge', seg: 'lake_bridge', arrive: 'tom_at_bridge',
         alt: { s: 'go into the lake', k: 'wet', seg: 'lake_lakein', pose: 'wet', line: 'tom_wet', snd: 'splash', hot: 'lake' } },
       { id: 'sophia_d4', s: 'Go across the bridge.', extra: ['under', 'path'], from: 'bridge', to: 'path', seg: 'bridge_path', arrive: 'tom_at_path',
