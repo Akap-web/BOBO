@@ -259,7 +259,7 @@
   /* les mots de la bulle s'allument au moment où la voix les dit (même mesure que la phrase de Sophia, horloge du son) */
   function bubbleLight(buf, st) {
     var ws = [].slice.call(document.querySelectorAll('#bubble span.bw')); if (!ws.length || !AC || L.fast) return;
-    var my = bRun, ts = wordTimes(buf, ws.map(function (x) { return x.textContent.length + 1; })), lat = AC.outputLatency || AC.baseLatency || 0, i = 0;
+    var my = bRun, ts = wordTimes(buf, ws.map(function (x) { return x.textContent; })), lat = AC.outputLatency || AC.baseLatency || 0, i = 0;
     (function f() { if (my !== bRun) return; var t = AC.currentTime - st - lat + 0.06; while (i < ws.length && ts[i] <= t) ws[i++].classList.add('lit'); if (i < ws.length) requestAnimationFrame(f); })();
   }
   function bubbleAt(who, text, ear) {
@@ -505,23 +505,49 @@
   };
   /* la phrase de Sophia est écrite : la voix la redit (les mots s'allument), « Your turn! », puis « Again » / « I said it! ».
      Le jeu n'entend pas Sophia : c'est « I said it! » qui compte, jamais avant que la phrase ait été redite et le mot « Your turn! » passé. */
-  /* instants des mots d'une voix enregistrée (secondes depuis son début) : on mesure où la voix parle (énergie par tranches de 10 ms),
-     on répartit les mots sur le temps parlé selon leur longueur, et un mot qui tombe juste avant une pause passe après elle */
-  function wordTimes(buf, lens) {
-    var key = lens.join(',');
+  /* instants des mots d'une voix enregistrée (secondes depuis son début), ws = les mots tels qu'affichés.
+     1) on mesure où la voix parle (énergie par tranches de 10 ms) et où sont ses pauses (au moins 120 ms) ;
+     2) chaque ponctuation (, . ! ? ; :) est calée sur la pause la plus proche de l'endroit attendu (jamais deux fois la même,
+        dans l'ordre) : le mot qui suit part à la fin de cette pause ;
+     3) entre deux repères, les mots se répartissent sur le temps parlé selon leur longueur. */
+  function wordTimes(buf, ws) {
+    var key = ws.join(' ');
     if (buf.__wt && buf.__wt.k === key) return buf.__wt.t;
     var c = buf.getChannelData(0), fr = Math.max(1, Math.floor(buf.sampleRate / 100)), nf = Math.floor(c.length / fr), e = [], pk = 0, i, j, k;
     for (i = 0; i < nf; i++) { var s = 0, q = 0; for (j = i * fr; j < (i + 1) * fr; j += 4) { s += c[j] * c[j]; q++; } e.push(Math.sqrt(s / q)); if (e[i] > pk) pk = e[i]; }
     var th = Math.max(pk * 0.025, 0.002), on = e.map(function (v) { return v > th; });
     for (i = 0; i < nf; i++) if (!on[i]) { j = i; while (j < nf && !on[j]) j++; if (i > 0 && j < nf && j - i < 6) for (k = i; k < j; k++) on[k] = true; i = j; }   /* une coupure de moins de 60 ms (une consonne) n'est pas une pause */
-    var cum = [], v = 0; for (i = 0; i < nf; i++) { cum.push(v); if (on[i]) v++; }
-    var tot = lens.reduce(function (a, b) { return a + b; }, 0), acc = 0, out = [];
-    lens.forEach(function (l) {
-      var goal = v * acc / tot, f = 0; acc += l;
-      while (f < nf - 1 && (cum[f] < goal || !on[f])) f++;
-      for (k = f; k < Math.min(nf, f + 8); k++) if (!on[k]) { j = k; while (j < nf && !on[j]) j++; if (j - k >= 12 && j < nf) f = j; break; }   /* juste avant une pause : le mot vient après */
-      out.push(f / 100);
+    var first = on.indexOf(true), last = on.lastIndexOf(true); if (first < 0) { first = 0; last = nf - 1; }
+    var cum = [0]; for (i = 0; i < nf; i++) cum.push(cum[i] + (on[i] ? 1 : 0));
+    var V = Math.max(1, cum[last + 1] - cum[first]), P = [];
+    for (i = first; i <= last; i++) if (!on[i]) { j = i; while (j <= last && !on[j]) j++; if (j - i >= 12) P.push([i, j]); i = j; }
+    var lens = ws.map(function (w) { return w.length + 1; }), tot = lens.reduce(function (a, b) { return a + b; }, 0), pre = [0];
+    for (i = 0; i < lens.length; i++) pre.push(pre[i] + lens[i]);
+    /* les ponctuations : le mot n (n > 0) commence une nouvelle partie si le mot n-1 finit par une ponctuation */
+    var cand = [];
+    for (var n = 1; n < ws.length; n++) if (/[,.!?;:]$/.test(ws[n - 1])) {
+      var goal = cum[first] + V * pre[n] / tot;
+      for (k = 0; k < P.length; k++) { var d = Math.abs(cum[P[k][0]] - goal); if (d < V * 0.22) cand.push([d, n, k]); }
+    }
+    cand.sort(function (a, b) { return a[0] - b[0]; });
+    var acc = [];
+    cand.forEach(function (x) {
+      for (var m = 0; m < acc.length; m++) { var y = acc[m]; if (y[1] === x[1] || y[2] === x[2] || ((y[1] < x[1]) !== (y[2] < x[2]))) return; }
+      acc.push(x);
     });
+    acc.sort(function (a, b) { return a[1] - b[1]; });
+    var anc = [[0, first]]; acc.forEach(function (x) { anc.push([x[1], P[x[2]][1]]); }); anc.push([ws.length, last + 1]);
+    var out = [];
+    for (var a = 0; a < anc.length - 1; a++) {
+      var w0 = anc[a][0], f0 = anc[a][1], w1 = anc[a + 1][0], f1 = Math.max(f0 + 1, anc[a + 1][1]), cv = cum[f1] - cum[f0], ch = pre[w1] - pre[w0];
+      for (n = w0; n < w1; n++) {
+        if (n === w0) { var g0 = f0; while (g0 < f1 - 1 && !on[g0]) g0++; out.push(g0 / 100); continue; }
+        var tg = cum[f0] + cv * (pre[n] - pre[w0]) / Math.max(1, ch), f = f0;
+        while (f < f1 - 1 && (cum[f] < tg || !on[f])) f++;
+        for (k = f; k < Math.min(f1, f + 8); k++) if (!on[k]) { j = k; while (j < f1 && !on[j]) j++; if (j - k >= 12 && j < f1) f = j; break; }   /* juste avant une pause : le mot vient après */
+        out.push(f / 100);
+      }
+    }
     buf.__wt = { k: key, t: out };
     return out;
   }
@@ -550,7 +576,7 @@
       /* pendant la voix : chaque mot s'allume quand on l'entend. Les instants viennent de la voix elle-même (les silences et
          les pauses ne font pas avancer le surlignage) et l'horloge est celle du son : jamais d'avance ni de retard qui s'accumule */
       function lightVoice(buf, st, my) {
-        var ts = wordTimes(buf, spans.map(function (x) { return x.textContent.length + 1; })), lat = (AC && (AC.outputLatency || AC.baseLatency)) || 0, i = 0;
+        var ts = wordTimes(buf, spans.map(function (x) { return x.textContent; })), lat = (AC && (AC.outputLatency || AC.baseLatency)) || 0, i = 0;
         vts = ts;
         return new Promise(function (done) {
           (function f() {
