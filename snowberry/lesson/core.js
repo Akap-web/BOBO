@@ -541,17 +541,19 @@
       '<label>Voices <input type="range" id="tpv" min="0" max="1" step="0.05"></label>' +
       '<label>Sounds <input type="range" id="tps" min="0" max="1" step="0.05"></label>' +
       '<label>Music <input type="range" id="tpmu" min="0" max="1" step="0.05"></label>' +
-      '<div class="pw" id="tpx"><div class="small">Code for the other buttons:</div><input type="text" id="tpp" autocomplete="off" autocapitalize="none"> <button id="tpok">OK</button><div id="tpm" class="small"></div></div>' +
+      '<div class="pw" id="tpx"><div class="small">Teacher password</div><input type="password" id="tpp" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"> <button id="tpok">OK</button><div id="tpm" class="small"></div></div>' +
       '<div style="margin-top:20px"><button id="tpclose">Close</button></div>';
     $('tpv').value = L.vol.voice; $('tps').value = L.vol.sfx; $('tpmu').value = (L.vol.music == null) ? 0.6 : L.vol.music;
     $('tpv').oninput = function () { L.vol.voice = +this.value; L.setVol(); };
     $('tps').oninput = function () { L.vol.sfx = +this.value; L.setVol(); };
     $('tpmu').oninput = function () { L.vol.music = +this.value; L.setVol(); };
     $('tpclose').onclick = function () { t.style.display = 'none'; };
+    $('tpp').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('tpok').click(); });
     $('tpok').onclick = function () {
       var v = ($('tpp').value || '').toLowerCase().replace(/[^a-z]/g, '');
-      if (h53(v) !== TEACHER_HASH) { $('tpm').textContent = 'No.'; return; }
-      var x = $('tpx'); x.innerHTML = '<label>Show the guests\' words (test only) <input type="checkbox" id="tpc"></label>';
+      if (h53(v) !== TEACHER_HASH && hs(v) !== 2087620619) { $('tpm').textContent = 'Not yet!'; $('tpp').value = ''; return; }   /* le mot de passe de tous les jeux (même empreinte qu'eux), ou celui de build.py */
+      var x = $('tpx'); x.innerHTML = '<button id="tpskip" class="tpbtn">Skip this step</button><label>Show the guests\' words (test only) <input type="checkbox" id="tpc"></label>';
+      $('tpskip').onclick = function () { t.style.display = 'none'; L.skip(); };
       $('tpc').checked = !!L.vol.caps; $('tpc').onchange = function () { L.vol.caps = this.checked ? 1 : 0; L.setVol(); };
       var sk = el('label', '', 'Skip button &#9654;&#9654; (test only) <input type="checkbox" id="tpk">'); x.appendChild(sk);
       $('tpk').checked = !!L.vol.skip; $('tpk').onchange = function () { L.vol.skip = this.checked ? 1 : 0; L.setVol(); skipBtn(); };
@@ -591,6 +593,7 @@
     var b = $('tskip'); if (!b) { b = el('button', 'cst', L.icons.ffwd); b.id = 'tskip'; b.setAttribute('aria-label', 'Skip'); b.onclick = function (e) { e.stopPropagation(); L.skip(); }; $('stage').appendChild(b); }
     b.style.display = L.vol.skip ? 'flex' : 'none';
   }
+  function hs(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; }   /* empreinte des autres jeux */
   L.openTP = function () { var t = $('tp'); if (!t.innerHTML) buildTP(); t.style.display = t.style.display === 'block' ? 'none' : 'block'; };
 
   /* ---------- démarrage ---------- */
