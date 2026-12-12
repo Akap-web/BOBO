@@ -288,8 +288,8 @@
   function cakeOff(c) { c.classList.add('off'); setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 700); }
   /* fête : sur ce grand tableau les personnages sont petits ; celui qui parle apparaît en gros plan, dans le coin du haut
      de son côté (comme Tom dans le brouillard). Le gros plan est une copie vivante du personnage : il cligne, sourit et
-     ouvre la bouche en même temps que lui. ZP = le milieu de son visage dans son image (x, en pixels de l'image) */
-  var ZP = { baumann: 195, mei: 152, rosa: 178, lena: 147, hana: 206, tom: 186, leo: 147, otto: 136, anna: 153, lily: 149, marco_cello: 309 };
+     ouvre la bouche en même temps que lui. ZP = [x, y, diamètre] du cercle autour de sa tête dans son image (en pixels de l'image) : du haut du chapeau ou des cheveux jusqu'au menton, visage au centre */
+  var ZP = { baumann: [188, 92, 235], mei: [124, 82, 205], rosa: [165, 92, 215], lena: [142, 92, 230], hana: [195, 88, 205], tom: [146, 84, 205], leo: [146, 82, 200], otto: [128, 95, 210], anna: [134, 80, 200], lily: [138, 80, 200], marco_cello: [272, 92, 215] };
   function speakerZoom() {
     var z = el('div', 'tomz spkz'), zi = el('div', 'tzin'); z.appendChild(zi); z.style.opacity = 0; $('stage').appendChild(z);
     var cur = null, cl = null, raf = 0, hideT = 0;
@@ -301,13 +301,13 @@
     }
     return {
       show: function (a) {
-        var fx = ZP[a.name], d = L.dim[a.name + '_base'] || L.dim[a.name]; if (fx == null || !d) return;
+        var zp = ZP[a.name], d = L.dim[a.name + '_base'] || L.dim[a.name]; if (!zp || !d) return;
         clearTimeout(hideT);
         if (cur !== a) {
           cancelAnimationFrame(raf); if (cl) cl.remove();
-          var H = d[1], s = 190 / (0.21 * H), fy = 0.095 * H;
+          var H = d[1], s = 190 / zp[2];
           cl = a.el.cloneNode(true); cl.className = 'actor';
-          cl.style.cssText = 'position:absolute;left:' + Math.round(95 - fx * s) + 'px;top:' + Math.round(95 - fy * s) + 'px;height:' + Math.round(H * s) + 'px;width:' + Math.round(d[0] * s) + 'px';
+          cl.style.cssText = 'position:absolute;left:' + Math.round(95 - zp[0] * s) + 'px;top:' + Math.round(95 - zp[1] * s) + 'px;height:' + Math.round(H * s) + 'px;width:' + Math.round(d[0] * s) + 'px';
           for (var i = 0; i < cl.children.length; i++) cl.children[i].style.height = Math.round(H * s) + 'px';
           zi.appendChild(cl); cur = a;
           var left = a.cx < 800;   /* le coin du haut, du côté du personnage */
