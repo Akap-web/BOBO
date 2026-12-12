@@ -27,17 +27,20 @@
       far_station: [[650, 582], [641, 583], [632, 583], [623, 582], [615, 580], [606, 577], [598, 574], [590, 569], [582, 566], [573, 564], [564, 565], [560, 561]]
     },
     /* une direction = une phrase ; « alt » = une phrase qui se comprend mais qui mène Tom au mauvais endroit */
+    /* mask = [début, fin] en secondes dans la voix sophia_dN : au haut-parleur, la radio grésille à la place du mot clef
+       (left/right, past/into…) pour que Sophia puisse encore se tromper. À MESURER DE NOUVEAU si la voix est réenregistrée.
+       twin = au « ? », la tuile piège s'allume avec la bonne tuile */
     STEPS: [
       { id: 'sophia_d1', s: 'Go down the path.', extra: ['left', 'bridge'], from: 'bench', to: 'rock', seg: 'bench_rock', arrive: 'tom_at_rock', alt: null },
-      { id: 'sophia_d2', s: 'Turn right at the big rock.', extra: ['left', 'lake'], from: 'rock', to: 'lake', seg: 'rock_lake', arrive: 'tom_at_lake',
+      { id: 'sophia_d2', s: 'Turn right at the big rock.', mask: [0.48, 1.0], twin: { right: 'left' }, extra: ['left', 'lake'], from: 'rock', to: 'lake', seg: 'rock_lake', arrive: 'tom_at_lake',
         alt: { s: 'turn left at the big rock', k: 'thorns', seg: 'rock_thorns', pose: 'thorns', line: 'tom_thorns', snd: 'ouch', hot: 'rock' } },
-      { id: 'sophia_d3', s: 'Go past the lake.', extra: ['into', 'rock'], from: 'lake', to: 'bridge', seg: 'lake_bridge', arrive: 'tom_at_bridge',
+      { id: 'sophia_d3', s: 'Go past the lake.', mask: [0.27, 0.77], twin: { past: 'into' }, extra: ['into', 'rock'], from: 'lake', to: 'bridge', seg: 'lake_bridge', arrive: 'tom_at_bridge',
         alt: { s: 'go into the lake', k: 'wet', seg: 'lake_lakein', pose: 'wet', line: 'tom_wet', snd: 'splash', hot: 'lake' } },
-      { id: 'sophia_d4', s: 'Go across the bridge.', extra: ['under', 'path'], from: 'bridge', to: 'path', seg: 'bridge_path', arrive: 'tom_at_path',
+      { id: 'sophia_d4', s: 'Go across the bridge.', mask: [0.47, 0.93], twin: { across: 'under' }, extra: ['under', 'path'], from: 'bridge', to: 'path', seg: 'bridge_path', arrive: 'tom_at_path',
         alt: { s: 'go under the bridge', k: 'bump', seg: 'bridge_under', pose: 'bump', line: 'tom_bump', snd: 'bonk', hot: 'bridge' } },
-      { id: 'sophia_d5', s: 'Follow the cobbled path.', extra: ['go', 'along', 'river'], from: 'path', to: 'far', seg: 'path_far', arrive: 'tom_gotit',
+      { id: 'sophia_d5', s: 'Follow the cobbled path.', mask: [0.65, 9], twin: { follow: 'go' }, extra: ['go', 'along', 'river'], from: 'path', to: 'far', seg: 'path_far', arrive: 'tom_gotit',
         alt: { s: 'go along the river', k: 'river', seg: 'path_along', pose: 'walk', line: 'tom_along', line2: 'tom_circles', snd: 'step', hot: 'path' } },
-      { id: 'sophia_d6', s: 'Stop at the station.', extra: ['bridge', 'go'], from: 'far', to: 'station', seg: 'far_station', arrive: 'tom_at_station',
+      { id: 'sophia_d6', s: 'Stop at the station.', mask: [0.855, 9], twin: { station: 'bridge' }, extra: ['bridge', 'go'], from: 'far', to: 'station', seg: 'far_station', arrive: 'tom_at_station',
         alt: { s: 'stop at the bridge', k: 'which', seg: 'far_mid', pose: 'walk', line: 'tom_which', snd: 'step', hot: 'bridge' } }
     ],
     /* les lieux où Tom peut être (quand Sophia doit le retrouver) */

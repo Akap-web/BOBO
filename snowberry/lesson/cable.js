@@ -29,7 +29,7 @@
   }
   /* le brouillard est épais au départ ; il ne s'éclaircit qu'à mesure que Tom avance (la trouée autour de lui s'agrandit) */
   function fogStep(n) { /* le brouillard ne s'éclaircit plus étape après étape : il reste épais et ne se dissipe en entier qu'une fois Tom à la gare */ }
-  function fogWalk() { var f = $('fog'); if (!f) return; f.style.setProperty('--r0', '48px'); f.style.setProperty('--fo', '.985'); f.style.setProperty('--fo2', '.80'); }   /* pendant la marche : très épais, une petite trouée seulement autour de Tom */
+  function fogWalk() { var f = $('fog'); if (!f) return; f.style.setProperty('--r0', '16px'); f.style.setProperty('--g1', '24px'); f.style.setProperty('--g2', '52px'); f.style.setProperty('--fo', '.985'); f.style.setProperty('--fo2', '.80'); }   /* pendant la marche : très épais, on ne voit que Tom et ce qui le touche (≈ 40 px autour de lui) */
   function face(dx) { if (!T) return; if (dx < -2) T.flip = true; else if (dx > 2) T.flip = false; T.im.style.transform = T.flip ? 'scaleX(-1)' : ''; }
   function move(a, b) {
     return new Promise(function (res) {
@@ -60,10 +60,10 @@
       C.FIND.forEach(function (f) {
         var h = el('div', 'hotb'); h.style.left = f.x + 'px'; h.style.top = f.y + 'px'; h.setAttribute('data-v', f.k); $('stage').appendChild(h); spots.push(h);
         h.onclick = async function () {
-          L.play('tap');
-          if (f.k === 'bench') { spots.forEach(function (s) { s.remove(); }); L.cur = { type: 'idle' }; L.setHelp(null); res(); return; }
-          h.style.opacity = 0.35; L.play('soft'); wrong++;
-          L.say(wrong === 1 ? 'anna_a5' : 'anna_a4', { who: 'anna' });
+          if (f.k === 'bench') { L.play('tap'); spots.forEach(function (s) { s.remove(); }); L.cur = { type: 'idle' }; L.setHelp(null); res(); return; }
+          L.play('soft');   /* mauvais endroit : un bip d'erreur ; Anna ne donne son conseil qu'à la toute première erreur */
+          h.style.opacity = 0.35; wrong++;
+          if (wrong === 1) L.say('anna_a5', { who: 'anna' });
         };
       });
       L.setHelp(function () { L.say('anna_a4', { who: 'anna' }); });
@@ -75,10 +75,11 @@
       var r = await L.build({
         tokens: target, extra: S.extra, 
         check: function (got) { var g = got.join(' '); if (g === words.join(' ')) return { t: 'ok' }; if (altW && g === altW.join(' ')) return { t: 'alt', d: S.alt.k }; return { t: 'bad' }; },
-        onModel: function () { L.say(S.id, { who: 'sophia', ear: true }); },
+        twin: S.twin,   /* le « ? » allume aussi la tuile piège au même endroit */
+        onModel: function () { L.say(S.id, { who: 'sophia', ear: true, mask: S.mask }); },   /* le haut-parleur : la radio grésille sur le mot clef, Sophia peut encore se tromper */
         onFail: function () { return L.say('tom_sorry', { who: 'tom' }); }
       });
-      await speakIt(r, S.id);
+      await speakIt(r, r.t === 'ok' ? S.id : null);   /* phrase piège : pas de voix modèle (elle dirait la bonne direction), Sophia la dit seule */
       if (i === 0 && r.t === 'ok') await L.say('tom_okay', { who: 'tom' });
       if (r.t === 'ok') {
         await walk(C.SEG[S.seg]); tomSet('radio'); fogStep(i + 1); L.cur = { type: 'idle' };
