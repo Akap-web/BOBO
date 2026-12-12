@@ -248,6 +248,25 @@
     else { x = 800 - w / 2; y = Math.max(96, pb); }
     x = Math.max(20, Math.min(1580 - w, x)); b.style.left = x + 'px'; b.style.top = y + 'px';
   }
+  /* ---------- voix « à la radio » : quand L.radio[qui] vaut 1, sa voix passe par un talkie-walkie
+     (bande étroite 450-3200 Hz, médiums poussés, légère saturation, petit grésillement au début et à la fin) ---------- */
+  L.radio = {};
+  var radioIn = null;
+  function radioChain() {
+    if (radioIn) return radioIn;
+    function f(type, hz, q, g) { var b = AC.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = q; if (g) b.gain.value = g; return b; }
+    var n = [f('highpass', 450, .8), f('highpass', 450, .8), f('peaking', 1700, 1.2, 6)], ws = AC.createWaveShaper(), cv = new Float32Array(1024);
+    for (var i = 0; i < 1024; i++) { var x = i / 512 - 1; cv[i] = Math.tanh(2.5 * x) / Math.tanh(2.5); }
+    ws.curve = cv; n.push(ws, f('lowpass', 3200, .9), f('lowpass', 3200, .9));
+    var g = AC.createGain(); g.gain.value = 0.95; n.push(g);
+    for (var k = 0; k < n.length - 1; k++) n[k].connect(n[k + 1]);
+    g.connect(gVoice); radioIn = n[0]; return radioIn;
+  }
+  function crackle(d) {
+    var len = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, len, AC.sampleRate), c = b.getChannelData(0);
+    for (var i = 0; i < len; i++) c[i] = (Math.random() * 2 - 1) * (i < len * .15 ? i / (len * .15) : 1 - (i - len * .15) / (len * .85));
+    var s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = 0.12; s.connect(g); g.connect(radioChain()); s.start(0);
+  }
   L.say = function (id, o) {
     o = o || {};
     var line = L.LINES[id] || { w: o.who || 'tari', t: id };
@@ -260,7 +279,9 @@
         if (a && a.talk) a.talk(true);
         return new Promise(function (done) {
           var fin = function () { if (L._fin === fin) L._fin = null; L.musicDuck(0); if (a && a.talk) a.talk(false); if (!o.keep) { var b = $('bubble'); b.style.opacity = 0; setTimeout(function () { if (b.style.opacity === '0') b.style.display = 'none'; }, 260); } setTimeout(done, L.fast ? 10 : 380); };
-          if (buf && AC) { var s = AC.createBufferSource(); s.buffer = buf; s.connect(gVoice); curSrc = s; L._fin = fin; L.musicDuck(1); s.onended = function () { if (L._fin === fin) fin(); }; s.start(0); }
+          if (buf && AC) { var rad = !!L.radio[who], s = AC.createBufferSource(); s.buffer = buf; s.connect(rad ? radioChain() : gVoice); curSrc = s; L._fin = fin; L.musicDuck(1);
+            s.onended = function () { if (rad) crackle(.12); if (L._fin === fin) fin(); };
+            if (rad) { crackle(.14); s.start(AC.currentTime + .08); } else s.start(0); }
           else { L._fin = fin; setTimeout(function () { if (L._fin === fin) fin(); }, dur(text)); }
         });
       });

@@ -10,7 +10,7 @@
     /* points en coordonnées de la scène 1600 x 900, sur la carte bg_map */
     P: {
       bench: [1115, 265], rock: [1295, 515], thorns: [1395, 520], lake: [1040, 572], lakein: [1090, 632], bridge: [955, 560], under: [946, 570],
-      path: [880, 570], along: [780, 660], loop: [850, 690], far: [650, 578], mid: [790, 584], station: [575, 553]
+      path: [880, 570], along: [780, 660], loop: [850, 690], far: [650, 578], mid: [790, 584], station: [552, 561]
     },
     SEG: {
       bench_rock: [[1115, 265], [1160, 282], [1230, 292], [1300, 312], [1365, 335], [1405, 365], [1405, 400], [1370, 440], [1335, 478], [1295, 515]],
@@ -23,7 +23,7 @@
       path_far: [[880, 570], [800, 585], [720, 580], [650, 578]],
       path_along: [[880, 570], [830, 620], [780, 660], [800, 700], [860, 690], [850, 640], [820, 600]],
       far_mid: [[650, 578], [720, 580], [790, 584]],
-      far_station: [[650, 578], [610, 565], [575, 553]]
+      far_station: [[650, 578], [610, 566], [552, 561]]
     },
     /* une direction = une phrase ; « alt » = une phrase qui se comprend mais qui mène Tom au mauvais endroit */
     STEPS: [
@@ -62,7 +62,19 @@
       ['rosa', 'rosa_r1'], ['baumann', 'baumann_b1'], ['mei', 'mei_m1'], ['lena', 'lena_n1'], ['hana', 'hana_bye'], ['lily', 'lily_bye'],
       ['marco', 'marco_song'], ['anna', 'anna_a8'], ['otto', 'otto_o7'], ['leo', 'leo_l11'], ['tom', 'tom_bye']
     ],
-    PARTY: [['baumann', 'baumann_base'], ['mei', 'mei_base'], ['rosa', 'rosa_base'], ['lena', 'lena_base'], ['hana', 'hana_base'], ['tom', 'tom_base'], ['leo', 'leo_base'], ['otto', 'otto_base'], ['anna', 'anna_base'], ['lily', 'lily_base'], ['marco', 'marco_cello']],
+    /* la fête : [qui, image, x, y des pieds, facteur de taille], tous sur les pavés de la place, en perspective :
+       hauteur d'une personne (1,70 m) = PERSP.k x (y des pieds - PERSP.horizon), calée sur le décor (la porte verte de
+       l'auberge : 138 px pour 2,1 m à y 690 ; les chaises du café : ≈ 80 px à y 780) ; soit ≈ 125 px près des portes,
+       165 px à la fontaine, 200 px au premier plan. Marco est assis avec son violoncelle (0,8).
+       Personne sur la fontaine (bassin : x 680-880, y 735-825) ; ceux de devant ne cachent pas ceux du fond. */
+    PERSP: { horizon: 450, k: 0.466 },
+    PARTY: [['baumann', 'baumann_base', 190, 875], ['mei', 'mei_base', 470, 785], ['rosa', 'rosa_base', 330, 878], ['lena', 'lena_base', 560, 880],
+      ['hana', 'hana_base', 620, 725], ['tom', 'tom_base', 912, 805], ['leo', 'leo_base', 990, 722], ['otto', 'otto_base', 1215, 750],
+      ['anna', 'anna_base', 1130, 745], ['lily', 'lily_base', 1060, 880], ['marco', 'marco_cello', 1420, 880, 0.8]],
+    /* le câble avant de la vue du village, le même que dans l'ouverture de la boulangerie (snowberry.html, CABLES.c2) :
+       coordonnées de la carte 2752 x 1536 ; la cabine le descend jusque dans la gare */
+    CABLE: [[1500, -123], [1420, -49], [1360, 6], [1320, 43], [1280, 80], [1240, 118], [1200, 157], [1160, 196], [1120, 236], [1080, 276], [1040, 317], [1000, 358], [960, 400],
+      [920, 442], [880, 485], [840, 528], [800, 572], [760, 615], [720, 660], [680, 704], [640, 749], [600, 794], [560, 840], [500, 900], [460, 940]],
     rules: [{ id: 'tari_t14' }, { id: 'tari_t15', step: 1 }, { id: 'tari_t16' }],
     /* chargement progressif : « assets » = la première scène seulement (le village, avant Play) ;
        chaque phase attend ses images (« sets », cable.js : need), et celles de la phase suivante se chargent pendant la précédente */
@@ -72,7 +84,7 @@
   window.CAB.sets = {
     map: ['bg_map', 'anna_base', 'anna_radio', 'tompose_radio', 'tompose_walk', 'tompose_wet', 'tompose_thorns', 'tompose_bump', 'tompose_joy'],
     repair: ['bg_engine', 'leo_base', 'leo_hmm', 'job1', 'job2', 'job3', 'job4', 'job5'].concat(spr('otto')),
-    ride: ['bg_village', 'cabin'],
+    ride: ['bg_village', 'cab_body', 'cab_top', 'cab_house'],
     party: ['bg_party', 'baumann_base', 'mei_base', 'rosa_base', 'lena_base', 'lena_joy', 'leo_base', 'leo_hmm', 'anna_base', 'anna_radio', 'marco_cello', 'weber_base']
       .concat(spr('otto'), spr('tom'), spr('hana'), spr('lily'))
   };

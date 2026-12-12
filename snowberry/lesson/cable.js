@@ -2,7 +2,7 @@
 (function () {
   var C = window.CAB, L = window.L, $ = L.$, el = L.el, P = C.P;
   /* taille de Tom selon sa place sur la carte : minuscule au fond, un peu plus grand près du lac (proportions du décor : un banc fait ~30 px de large) */
-  function th(y) { return Math.round(50 + (y - 250) * 0.04); }
+  function th(y) { return Math.round(26 - (y - 265) * 0.02); }   /* taille de Tom sur la carte, à l'échelle du décor : ≈ 26 px au banc, 20 px devant la gare (sa porte ≈ 21 px) */
   var T = null;
 
   /* ---------- Tom sur la carte ---------- */
@@ -82,6 +82,7 @@
     }
   }
   async function mapPhase() {
+    L.radio.tom = 1;   /* Tom est perdu dans le brouillard : on l'entend par la radio d'Anna */
     L.bg('village', true); var bd = $('bgwrap').lastChild; bd.style.transition = 'transform 22s linear'; bd.style.transformOrigin = '45% 60%'; setTimeout(function () { bd.style.transform = 'scale(1.18)'; }, 50);
     await L.say('tari_t11', { who: 'tari' }); await L.say('tari_t12', { who: 'tari' }); await L.say('tari_t13', { who: 'tari' });
     await L.fade(true); await L.need(C.sets.map); L.preload(C.sets.repair); L.bg('map', true); var fog = el('div'); fog.id = 'fog'; fog.style.setProperty('--fx', '-60%'); $('stage').insertBefore(fog, $('actors')); $('actors').style.zIndex = 6;   /* Anna et Tom restent nets, devant le brouillard */ await L.fade(false);
@@ -97,6 +98,7 @@
     for (var i = 0; i < C.STEPS.length; i++) await runStep(i);
     tomSet('joy'); fog.style.transition = 'opacity 2s'; fog.style.opacity = 0; L.play('cheer'); L.sparks(P.station[0], P.station[1] - 60, 20);
     await L.say('tom_saved', { who: 'tom' }); await L.say('anna_a7', { who: 'anna' }); await L.say('tom_cable', { who: 'tom' });
+    L.radio.tom = 0;   /* à la fête, il est là : voix normale */
     L.save('cable_phase', 1);
   }
 
@@ -142,9 +144,28 @@
   /* ---------- phase 3 : la cabine, puis la fête ---------- */
   async function ride() {
     await L.fade(true); await L.need(C.sets.ride); L.preload(C.sets.party); L.clearActors(); L.bg('village', true);
-    var bd = $('bgwrap').lastChild, cab = el('img'); cab.src = L.img.cabin; cab.style.cssText = 'position:absolute;height:150px;left:740px;top:-40px;transition:left 9s linear,top 9s linear;transform:translateX(-50%)';
-    bd.appendChild(cab); bd.style.transition = 'transform 9s linear'; bd.style.transformOrigin = '40% 50%'; await L.fade(false);
-    setTimeout(function () { cab.style.left = '300px'; cab.style.top = '470px'; bd.style.transform = 'scale(1.3)'; }, 60);
+    /* la cabine descend le câble avant comme dans l'ouverture de la boulangerie (mêmes points, même taille, même pince
+       qui suit la pente du câble) et entre dans la gare : un morceau du décor découpé par cab_house passe devant elle */
+    var bd = $('bgwrap').lastChild, d = L.dim.bg_village || [1920, 1072], s = Math.max(1600 / d[0], 900 / d[1]);
+    var K = d[0] * s / 2752, OX = (1600 - d[0] * s) / 2, OY = (900 - d[1] * s) / 2;
+    var body = el('img'), bar = el('img'); body.src = L.img.cab_body; bar.src = L.img.cab_top;
+    [body, bar].forEach(function (im) { im.style.cssText = 'position:absolute;left:0;top:-200px;pointer-events:none'; bd.appendChild(im); });
+    var hx = OX + 240 * K, hy = OY + 739.65 * K, hw = 481.63 * K, hh = hw * 210 / 280, mk = 'url(' + L.img.cab_house + ')';
+    var hs = el('div'); hs.style.cssText = 'position:absolute;pointer-events:none;left:' + hx + 'px;top:' + hy + 'px;width:' + hw + 'px;height:' + hh + 'px;background-repeat:no-repeat';
+    hs.style.backgroundImage = 'url(' + L.img.bg_village + ')'; hs.style.backgroundSize = (d[0] * s) + 'px ' + (d[1] * s) + 'px'; hs.style.backgroundPosition = (OX - hx) + 'px ' + (OY - hy) + 'px';
+    hs.style.webkitMaskImage = mk; hs.style.maskImage = mk; hs.style.webkitMaskSize = '100% 100%'; hs.style.maskSize = '100% 100%'; bd.appendChild(hs);
+    function along(u) { var pts = C.CABLE, n = pts.length - 1, f = Math.max(0, Math.min(.9999, u)) * n, i = Math.floor(f), r = f - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * r, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * r]; }
+    function size(u) { function ss(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); } return u < .667 ? .68 + .22 * ss(u / .667) : .9 - .32 * ss((u - .667) / .333); }
+    function place(u) {
+      var p = along(u), z = size(u), a = along(Math.max(0, u - .01)), b = along(Math.min(.9999, u + .01));
+      var ang = Math.atan2(a[1] - b[1], a[0] - b[0]) * 180 / Math.PI, w = 82 * z * K, x = OX + (p[0] - 40.4 * z) * K, y = OY + (p[1] - 17.5 * z) * K;
+      [body, bar].forEach(function (im) { im.style.width = w + 'px'; im.style.left = x + 'px'; im.style.top = y + 'px'; });
+      bar.style.transformOrigin = (40.4 * z * K) + 'px ' + (17.5 * z * K) + 'px'; bar.style.transform = 'rotate(' + (ang + 31).toFixed(2) + 'deg)';
+    }
+    var t0 = 0, DUR = L.fast ? 300 : 10500; place(0);
+    function frame(now) { if (!t0) t0 = now; var t = Math.min(1, (now - t0) / DUR); place(t); if (t < 1 && body.parentNode) requestAnimationFrame(frame); }
+    bd.style.transition = 'transform 9s linear'; bd.style.transformOrigin = '40% 50%'; await L.fade(false);
+    requestAnimationFrame(frame); setTimeout(function () { bd.style.transform = 'scale(1.3)'; }, 60);
     L.play('motor', 3); await L.say('otto_o6', { who: 'otto' }); await L.sleep(L.fast ? 10 : 6500);
   }
   async function cheerAll(mood) { Object.keys(L.actors).forEach(function (k) { var a = L.actors[k]; if (a.set) a.set(mood || 'joy'); if (a.hop) a.hop(); }); L.play('cheer'); }
@@ -161,7 +182,8 @@
   }
   async function party() {
     await L.fade(true); await L.need(C.sets.party); L.clearActors(); L.bg('party', true);
-    C.PARTY.forEach(function (p, n) { var a = L.actor(p[0], { name: p[1] === 'marco_cello' ? 'marco_cello' : p[0], x: 110 + n * 137, y: (n % 2 ? 835 : 875), h: n % 2 ? 320 : 352 }); a.el.classList.add('enter'); a.el.style.animationDelay = (n * 0.08) + 's'; });
+    $('stage').classList.add('ptop');   /* sur ce tableau, le bandeau des tuiles est en haut : les personnages sont sur la place, en bas */
+    C.PARTY.forEach(function (p, n) { var a = L.actor(p[0], { name: p[1] === 'marco_cello' ? 'marco_cello' : p[0], x: p[2], y: p[3], h: Math.round(C.PERSP.k * (p[3] - C.PERSP.horizon) * (p[4] || 1)) }); a.el.style.zIndex = p[3]; a.el.classList.add('enter'); a.el.style.animationDelay = (n * 0.08) + 's'; });
     await L.fade(false); L.play('cheer');
     await L.say('tari_t19', { who: 'tari' });
     await sayBuild(C.TOAST.thanks); cheerAll(); await L.sleep(900);
