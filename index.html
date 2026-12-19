@@ -146,7 +146,7 @@ var B=[].slice.call(document.querySelectorAll(".order button"));
 function apply(o){G.forEach(function(x){var m=x.kids.filter(function(e){return e.tagName==="A"&&e.classList.contains("main");}),r=x.kids.filter(function(e){return m.indexOf(e)<0;});
   if(o==="new")m=m.slice().reverse();m.concat(r).forEach(function(e){x.g.appendChild(e);});});
   B.forEach(function(b){var on=b.getAttribute("data-o")===o;b.className=on?"on":"";b.setAttribute("aria-pressed",on?"true":"false");});}
-var o="old";try{if(localStorage.getItem("bobo_order")==="new")o="new";}catch(e){}
+var o="new";try{if(localStorage.getItem("bobo_order")==="old")o="old";}catch(e){}   /* par défaut : les plus récents d'abord */
 apply(o);
 B.forEach(function(b){b.onclick=function(){var v=b.getAttribute("data-o");try{localStorage.setItem("bobo_order",v);}catch(e){}apply(v);};});
 })();</script>
